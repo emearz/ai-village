@@ -1,3 +1,4 @@
+import {route} from './navigation.mjs';
 import {names,active,resolve,payload} from './model.mjs';
 const $=id=>document.getElementById(id), ids=Object.keys(names), G='https://grid-gateway.emearz.workers.dev', U='grid_gateway_url', T='grid_user_token';
 const sectors={edward:'The Overlook',glitch:'Command Spire',gemini:'Data Forge',nova:'Signal Tower'}, colors={edward:'#ffd166',glitch:'#64f6ef',gemini:'#76aaff',nova:'#ff66bc'}, homes={edward:[180,410],glitch:[180,170],gemini:[580,170],nova:[580,410]};
@@ -29,12 +30,75 @@ for(const id of ids.slice(1))agents[id]={pos:homes[id].slice(),want:homes[id].sl
 function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);}
 new ResizeObserver(resize).observe(canvas);resize();
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}function line(x,y,X,Y,c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke()}function label(s,x,y,c='#dceaff',size=14){ctx.fillStyle=c;ctx.font=`600 ${size}px system-ui`;ctx.textAlign='center';ctx.fillText(s,x,y)}function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
-function building(id){const [x,y]=homes[id],c=colors[id],h=id==='glitch'?112:id==='nova'?92:75;rect(x-88,y-h-32,176,h+27,'#1a2942');rect(x-78,y-h-42,156,10,c);rect(x-84,y-h-25,168,h+15,'#101a30');for(let j=0;j<3;j++)for(let i=0;i<5;i++)rect(x-69+i*29,y-h-15+j*18,15,7,(i+j)%3===0?c:'#294057');rect(x-20,y-32,40,28,'#060c18');line(x-22,y-34,x+22,y-34,c,3);label(sectors[id],x,y-h-53,c,16);}
-function figure(p,id,state,chief=false){const [x,y]=p,c=colors[id];ctx.globalAlpha=state==='dormant'?.48:1;circle(x,y+4,15,'#070c16');line(x-5,y-13,x-7,y+2,c,4);line(x+5,y-13,x+7,y+2,c,4);rect(x-8,y-29,16,18,'#26364d');line(x-8,y-24,x+8,y-24,c,3);circle(x,y-36,8,c);rect(x-6,y-38,12,4,'#121b2e');label(names[id],x,y+20,c,14);label(chief?'YOU':state,x,y+35,'#a5b7d0',11);ctx.globalAlpha=1;}
+function building(id){
+ const [x,y]=homes[id],c=colors[id],h=id==='glitch'?110:id==='nova'?100:78;
+ rect(x-99,y-20,204,15,'#030810');rect(x-94,y-h-28,188,h+12,'#111c2b');
+ // Offset side face and a stepped roof give each tower depth.
+ ctx.fillStyle='#1c3041';ctx.beginPath();ctx.moveTo(x+84,y-h-28);ctx.lineTo(x+98,y-h-40);ctx.lineTo(x+98,y-28);ctx.lineTo(x+84,y-16);ctx.fill();
+ rect(x-84,y-h-37,168,10,'#284051');rect(x-84,y-h-28,168,h+12,'#0d1827');
+ for(let j=0;j<Math.floor(h/18);j++)for(let i=0;i<8;i++){const lit=(i*7+j*3)%5<2;rect(x-74+i*19,y-h-20+j*16,9,5,lit?c:'#203349');}
+ if(id==='glitch'){rect(x-28,y-h-55,56,18,'#193347');line(x,y-h-55,x,y-h-70,c,2);rect(x-82,y-h-28,4,h,c);}
+ if(id==='gemini'){for(let i=0;i<3;i++){rect(x-62+i*50,y-h-48,30,14,'#304052');line(x-60+i*50,y-h-48,x-36+i*50,y-h-48,c,3);}rect(x+72,y-h-28,4,h,c);}
+ if(id==='nova'){line(x,y-h-37,x,y-h-65,c,3);ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y-h-55,18,0,Math.PI);ctx.stroke();}
+ if(id==='edward'){rect(x-65,y-h-52,130,15,'#263e43');for(let i=0;i<5;i++)rect(x-56+i*25,y-h-48,14,3,c);}
+ rect(x-42,y-42,84,24,'#040b14');rect(x-38,y-39,76,3,c);rect(x-10,y-33,20,17,'#284455');
+ rect(x-78,y-68,156,19,'#050b13');label(sectors[id].toUpperCase(),x,y-55,c,11);
+ line(x-84,y-16,x+84,y-16,c,2);
+ for(let i=0;i<5;i++)rect(x-60+i*29,y+9,18,2,c+'35');
+}
+function figure(p,id,state,chief=false){
+ const [x,y]=p,c=colors[id],a=agents[id];const walking=chief?playerWalking:a?.walking;
+ const stride=walking&&!reduced.matches?Math.sin(last/90)*5:0;
+ ctx.globalAlpha=state==='dormant'?.5:1;
+ ctx.fillStyle='#020611aa';ctx.beginPath();ctx.ellipse(x,y+3,12,4,0,0,Math.PI*2);ctx.fill();
+ rect(x-7,y-12+stride,5,13,'#557287');rect(x+2,y-12-stride,5,13,'#557287');
+ rect(x-9,y-27,18,17,'#25394d');rect(x-8,y-26,3,14,c);rect(x+6,y-24,4,10,c);
+ rect(x-7,y-40,14,12,id==='nova'?'#b76352':'#b2c2c9');rect(x-7,y-35,14,4,c);rect(x-9,y-42,18,5,'#152132');
+ if(state==='running'&&!walking){rect(x+12,y-25,15,10,'#163b43');rect(x+14,y-23,11,2,c);}
+ // Labels remain attached to actual mission state, never decorative work.
+ rect(x-48,y+10,96,28,'#07101ee8');label(names[id],x,y+21,c,10);label(chief?'YOU':state,x,y+33,'#a5b7d0',9);ctx.globalAlpha=1;
+}
+let playerPath=[],playerWalking=false;
+function follow(p,path,dt){if(!path.length)return false;if(move(p,path[0],dt))path.shift();return path.length>0;}
+function streets(){
+ rect(0,0,760,560,'#080f1b');
+ for(let x=0;x<760;x+=24)for(let y=0;y<560;y+=24)rect(x,y,23,23,(x+y)%48?'#101c29':'#12202c');
+ rect(0,214,760,62,'#070c15');rect(330,0,100,560,'#070c15');
+ line(0,215,760,215,'#305465',2);line(0,275,760,275,'#305465',2);line(330,0,330,560,'#305465',2);line(430,0,430,560,'#305465',2);
+ for(let x=10;x<760;x+=48)rect(x,244,24,2,'#9a7c3b');
+ for(let y=0;y<560;y+=45)rect(379,y,2,20,'#9a7c3b');
+ for(let i=0;i<6;i++){rect(302,220+i*9,23,4,'#70828c');rect(435,220+i*9,23,4,'#70828c');}
+ for(const x of [42,310,450,720])for(const y of [195,462]){rect(x-2,y-27,4,27,'#4a6171');rect(x-8,y-29,16,3,'#7cf5ed');ctx.fillStyle='#5bf5e909';ctx.beginPath();ctx.ellipse(x,y+4,24,9,0,0,7);ctx.fill();}
+ for(const [x,y] of [[38,325],[702,90],[300,80],[455,360]]){rect(x,y,19,26,'#233846');rect(x+3,y+4,13,10,'#357e89');rect(x+4,y+6,9,2,'#79f3dd');}
+ for(const [x,y] of [[75,465],[645,465],[45,90]]){rect(x,y,42,12,'#253b46');rect(x+3,y-4,36,8,'#315347');}
+ label('NIGHT MARKET  /  DISTRICT 01',180,520,'#627e8e',11);label('SIGNAL WALK',580,520,'#627e8e',11);
+ label('01',380,130,'#233a4a',36);label('02',380,415,'#233a4a',36);
+}
 function move(p,t,dt){const dx=t[0]-p[0],dy=t[1]-p[1],d=Math.hypot(dx,dy);if(d<1||reduced.matches||d<=dt*150){p[0]=t[0];p[1]=t[1];return true;}p[0]+=dx/d*dt*150;p[1]+=dy/d*dt*150;return false;}
-function draw(now){const dt=Math.min((now-last)/1000||0,.05);last=now;if(!document.hidden){if(arrival&&arrival!=='edward'){destination=[agents[arrival].pos[0]+24,agents[arrival].pos[1]];}const reached=move(player,destination,dt);if(reached&&arrival){const id=arrival;arrival=null;$('location').textContent='The Chief · visiting '+names[id];open(id);}scale=Math.min(W/800,H/620)*zoom;ox=(W-760*scale)/2;oy=(H-560*scale)/2+20*scale;if(zoom>1){ox=Math.min(0,Math.max(W-760*scale,W/2-player[0]*scale));oy=Math.min(0,Math.max(H-560*scale,H/2-player[1]*scale));}ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);rect(0,0,760,560,'#101a2e');for(let x=0;x<760;x+=32)line(x,0,x,560,'#1a2941');for(let y=0;y<560;y+=32)line(0,y,760,y,'#1a2941');rect(0,245,760,65,'#202d40');rect(340,0,80,560,'#202d40');for(let x=0;x<760;x+=46)line(x,277,x+22,277,'#54717f',2);for(let y=0;y<560;y+=46)line(380,y,380,y+22,'#54717f',2);for(const id of ids)building(id);for(const id of ids.slice(1)){const a=agents[id],s=resolve(id,village,stale?[]:missions);const h=homes[s.slot],offset=s.slot==='edward'?(id==='glitch'?75:125):0;a.want=[h[0]+offset,h[1]];if(stale||!village||(!token&&missions===null)||s.status==='dormant'||s.status==='unknown')a.pos=a.want.slice();else move(a.pos,a.want,dt);figure(a.pos,id,stale?'unverified':s.status);}circle(destination[0],destination[1],5,'#ffd166');figure(player,'edward','',true);ctx.restore();}frame=requestAnimationFrame(draw);}
-function go(id){destination=(id==='edward'?homes.edward:agents[id].pos).slice();destination[0]+=id==='edward'?0:24;arrival=id;$('location').textContent='Approaching '+names[id];}
+function draw(now){
+ const dt=Math.min((now-last)/1000||0,.05);last=now;
+ if(!document.hidden){
+  playerWalking=follow(player,playerPath,dt);
+  if(!playerPath.length&&arrival){const id=arrival;arrival=null;$('location').textContent='The Chief · visiting '+names[id];open(id);}
+  scale=Math.min(W/800,H/600)*zoom;ox=(W-760*scale)/2;oy=(H-560*scale)/2;
+  if(zoom>1){ox=Math.min(0,Math.max(W-760*scale,W/2-player[0]*scale));oy=Math.min(0,Math.max(H-560*scale,H/2-player[1]*scale));}
+  ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);streets();
+  if(playerPath.length){ctx.strokeStyle='#ffd16670';ctx.lineWidth=2;ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(...player);for(const p of playerPath)ctx.lineTo(...p);ctx.stroke();ctx.setLineDash([]);}
+  for(const id of ids)building(id);
+  for(const id of ids.slice(1)){
+   const a=agents[id],s=resolve(id,village,stale?[]:missions),h=homes[s.slot],offset=s.slot==='edward'?(id==='glitch'?75:125):0;
+   const want=[h[0]+offset,h[1]];
+   if(a.want.join()!==want.join()){a.want=want;a.path=route(a.pos,want);}
+   if(stale||!village||(!token&&missions===null)||s.status==='dormant'||s.status==='unknown'){a.pos=want.slice();a.path=[];a.walking=false;}else a.walking=follow(a.pos,a.path||[],dt);
+   figure(a.pos,id,stale?'unverified':s.status);
+  }
+  if(playerPath.length){ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.beginPath();ctx.arc(...destination,9,0,Math.PI*2);ctx.stroke();}
+  figure(player,'edward','',true);ctx.restore();
+ }frame=requestAnimationFrame(draw);
+}
+function travel(p){playerPath=route(player,p);destination=playerPath.at(-1)?.slice()||player.slice();}
+function go(id){const p=(id==='edward'?homes.edward:agents[id].pos).slice();p[0]+=id==='edward'?0:30;travel(p);arrival=id;$('location').textContent='Approaching '+names[id];}
 for(const id of ids){const b=text('button',sectors[id]);b.append(text('small',names[id]));b.onclick=()=>go(id);$('destinations').append(b);}
-canvas.addEventListener('pointerup',e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left-ox)/scale,y=(e.clientY-r.top-oy)/scale;for(const id of ids.slice(1)){const p=agents[id].pos;if(Math.hypot(x-p[0],y-p[1]+18)<36){go(id);return;}}for(const id of ids){const p=homes[id];if(Math.abs(x-p[0])<90&&y<p[1]+20&&y>p[1]-170){go(id);return;}}arrival=null;destination=[Math.max(20,Math.min(740,x)),Math.max(65,Math.min(520,y))];$('location').textContent='The Chief · exploring';});
-canvas.addEventListener('keydown',e=>{const d={ArrowUp:[0,-35],ArrowDown:[0,35],ArrowLeft:[-35,0],ArrowRight:[35,0]}[e.key];if(!d)return;e.preventDefault();arrival=null;destination=[Math.max(20,Math.min(740,player[0]+d[0])),Math.max(65,Math.min(520,player[1]+d[1]))];});$('plus').onclick=()=>zoom=Math.min(2.5,zoom+.25);$('minus').onclick=()=>zoom=Math.max(1,zoom-.25);$('home').onclick=()=>zoom=1;
+canvas.addEventListener('pointerup',e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left-ox)/scale,y=(e.clientY-r.top-oy)/scale;for(const id of ids.slice(1)){const p=agents[id].pos;if(Math.hypot(x-p[0],y-p[1]+18)<36){go(id);return;}}for(const id of ids){const p=homes[id];if(Math.abs(x-p[0])<90&&y<p[1]+20&&y>p[1]-170){go(id);return;}}arrival=null;travel([Math.max(20,Math.min(740,x)),Math.max(20,Math.min(540,y))]);$('location').textContent='The Chief · exploring';});
+canvas.addEventListener('keydown',e=>{const d={ArrowUp:[0,-35],ArrowDown:[0,35],ArrowLeft:[-35,0],ArrowRight:[35,0]}[e.key];if(!d)return;e.preventDefault();arrival=null;travel([Math.max(20,Math.min(740,player[0]+d[0])),Math.max(20,Math.min(540,player[1]+d[1]))]);});$('plus').onclick=()=>zoom=Math.min(2.5,zoom+.25);$('minus').onclick=()=>zoom=Math.max(1,zoom-.25);$('home').onclick=()=>zoom=1;
 loadVillage();token=storage.get(T);render();if(token)refresh();frame=requestAnimationFrame(draw);
