@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>THE GRID — Edward's Cyberpunk AI Village</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="grid-header">
+      <div class="brand-block">
+        <div class="brand-kicker">SECTOR 00 // NEURAL DISTRICT</div>
+        <h1 id="village-title">THE GRID</h1>
+        <p id="village-subtitle">Edward's AI Village</p>
+      </div>
+
+      <div class="telemetry-controls">
+        <span id="connection-badge" class="status-pill" data-mode="loading">SYNCING</span>
+        <span id="last-updated" class="mono-meta">Updated: --</span>
+        <button id="refresh-btn" type="button" class="cyber-btn" aria-label="Refresh village data">
+          <span aria-hidden="true">↻</span> SYNC
+        </button>
+      </div>
+    </header>
+
+    <div id="data-banner" class="data-banner" role="status" aria-live="polite" hidden>
+      <span id="data-banner-text"></span>
+      <button id="banner-retry-btn" type="button" class="cyber-btn cyber-btn--sm" hidden>RETRY</button>
+    </div>
+
+    <main class="grid-layout">
+      <!-- DISTRICT MAP PANEL -->
+      <section id="district-section" class="cyber-panel panel-map" aria-labelledby="district-heading">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="panel-code">01 //</span>
+            <h2 id="district-heading" class="panel-title">DISTRICT MAP</h2>
+          </div>
+          <div id="pulse-indicator" class="pulse-indicator" hidden></div>
+        </div>
+
+        <div id="district-stage" class="district-stage">
+          <svg id="conduit-svg" class="conduit-layer" aria-hidden="true">
+            <defs>
+              <filter id="glow-cyan" filterUnits="userSpaceOnUse" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3.5" result="blur"></feGaussianBlur>
+                <feMerge>
+                  <feMergeNode in="blur"></feMergeNode>
+                  <feMergeNode in="SourceGraphic"></feMergeNode>
+                </feMerge>
+              </filter>
+              <filter id="glow-pink" filterUnits="userSpaceOnUse" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="4" result="blur"></feGaussianBlur>
+                <feMerge>
+                  <feMergeNode in="blur"></feMergeNode>
+                  <feMergeNode in="SourceGraphic"></feMergeNode>
+                </feMerge>
+              </filter>
+              <filter id="glow-purple" filterUnits="userSpaceOnUse" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3.5" result="blur"></feGaussianBlur>
+                <feMerge>
+                  <feMergeNode in="blur"></feMergeNode>
+                  <feMergeNode in="SourceGraphic"></feMergeNode>
+                </feMerge>
+              </filter>
+            </defs>
+            <g id="conduit-lines"></g>
+            <g id="highlight-layer"></g>
+            <g id="pulse-layer"></g>
+          </svg>
+
+          <div class="sectors-grid">
+            <!-- Row 1: Edward — Overlook -->
+            <button type="button" class="sector-card sector-card--edward" data-villager-id="edward" data-status="offline" aria-pressed="false">
+              <span class="sector-badge-slot" aria-hidden="true"></span>
+              <span class="sector-label">OVERLOOK</span>
+              <div class="sector-building" aria-hidden="true">
+                <svg viewBox="0 0 140 84" class="building-svg" fill="none">
+                  <line x1="12" y1="78" x2="128" y2="78" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5" />
+                  <path d="M36 78 L42 38 L98 38 L104 78" fill="rgba(10, 18, 40, 0.9)" stroke="#00f5d4" stroke-width="1.5" />
+                  <path d="M18 38 L30 22 L110 22 L122 38 Z" fill="rgba(0, 245, 212, 0.12)" stroke="#00e5ff" stroke-width="1.75" />
+                  <rect x="40" y="12" width="60" height="10" rx="2" fill="rgba(155, 93, 229, 0.25)" stroke="#9b5de5" stroke-width="1.4" />
+                  <line x1="28" y1="30" x2="112" y2="30" stroke="#00f5d4" stroke-width="1.5" stroke-dasharray="4 3" />
+                  <rect x="56" y="46" width="28" height="32" fill="rgba(0, 229, 255, 0.08)" stroke="rgba(0, 229, 255, 0.55)" stroke-width="1.2" />
+                  <line x1="70" y1="6" x2="70" y2="12" stroke="#ff2a85" stroke-width="2" />
+                  <circle cx="70" cy="5" r="2.5" fill="#ff2a85" />
+                  <line x1="48" y1="54" x2="52" y2="54" stroke="#00f5d4" stroke-width="1.5" />
+                  <line x1="88" y1="54" x2="92" y2="54" stroke="#00f5d4" stroke-width="1.5" />
+                  <line x1="48" y1="63" x2="52" y2="63" stroke="#9b5de5" stroke-width="1.5" />
+                  <line x1="88" y1="63" x2="92" y2="63" stroke="#9b5de5" stroke-width="1.5" />
+                </svg>
+              </div>
+              <span class="sector-name">Edward</span>
+              <span class="sector-status">
+                <span class="status-dot"></span>
+                <span class="status-text">Syncing...</span>
+              </span>
+              <span class="sector-job">Loading telemetry...</span>
+            </button>
+
+            <!-- Row 2: Glitch — Command Spire -->
+            <button type="button" class="sector-card sector-card--glitch" data-villager-id="glitch" data-status="offline" aria-pressed="false">
+              <span class="sector-badge-slot" aria-hidden="true"></span>
+              <span class="sector-label">COMMAND SPIRE</span>
+              <div class="sector-building" aria-hidden="true">
+                <svg viewBox="0 0 140 94" class="building-svg" fill="none">
+                  <line x1="14" y1="88" x2="126" y2="88" stroke="rgba(255, 42, 133, 0.45)" stroke-width="1.5" />
+                  <path d="M44 88 L52 34 L88 34 L96 88 Z" fill="rgba(16, 12, 38, 0.92)" stroke="#9b5de5" stroke-width="1.6" />
+                  <path d="M58 88 L62 20 L78 20 L82 88" fill="rgba(0, 245, 212, 0.1)" stroke="#00f5d4" stroke-width="1.6" />
+                  <polygon points="65,20 70,4 75,20" fill="rgba(255, 42, 133, 0.3)" stroke="#ff2a85" stroke-width="1.5" />
+                  <circle cx="70" cy="4" r="2.5" fill="#00f5d4" />
+                  <path d="M34 52 L106 52" stroke="#ff2a85" stroke-width="1.6" />
+                  <path d="M40 66 L100 66" stroke="#00f5d4" stroke-width="1.3" stroke-dasharray="6 3" />
+                  <path d="M36 44 L48 36 L48 72 L36 78 Z" fill="rgba(155, 93, 229, 0.16)" stroke="#9b5de5" stroke-width="1.2" />
+                  <path d="M104 44 L92 36 L92 72 L104 78 Z" fill="rgba(255, 42, 133, 0.16)" stroke="#ff2a85" stroke-width="1.2" />
+                  <line x1="70" y1="24" x2="70" y2="82" stroke="#00f5d4" stroke-width="1.5" />
+                  <circle cx="70" cy="52" r="4" fill="#ff2a85" stroke="#00f5d4" stroke-width="1.2" />
+                </svg>
+              </div>
+              <span class="sector-name">Glitch</span>
+              <span class="sector-status">
+                <span class="status-dot"></span>
+                <span class="status-text">Syncing...</span>
+              </span>
+              <span class="sector-job">Loading telemetry...</span>
+            </button>
+
+            <!-- Row 3 Left: Gemini — Data Forge -->
+            <button type="button" class="sector-card sector-card--gemini" data-villager-id="gemini" data-status="offline" aria-pressed="false">
+              <span class="sector-badge-slot" aria-hidden="true"></span>
+              <span class="sector-label">DATA FORGE</span>
+              <div class="sector-building" aria-hidden="true">
+                <svg viewBox="0 0 130 82" class="building-svg" fill="none">
+                  <line x1="10" y1="76" x2="120" y2="76" stroke="rgba(155, 93, 229, 0.4)" stroke-width="1.5" />
+                  <rect x="24" y="24" width="82" height="52" rx="2" fill="rgba(12, 18, 42, 0.92)" stroke="#00e5ff" stroke-width="1.6" />
+                  <rect x="34" y="10" width="16" height="14" fill="rgba(155, 93, 229, 0.25)" stroke="#9b5de5" stroke-width="1.4" />
+                  <rect x="80" y="10" width="16" height="14" fill="rgba(155, 93, 229, 0.25)" stroke="#9b5de5" stroke-width="1.4" />
+                  <rect x="32" y="32" width="28" height="36" fill="rgba(0, 229, 255, 0.08)" stroke="rgba(0, 229, 255, 0.55)" stroke-width="1.2" />
+                  <rect x="70" y="32" width="28" height="36" fill="rgba(155, 93, 229, 0.1)" stroke="rgba(155, 93, 229, 0.65)" stroke-width="1.2" />
+                  <line x1="36" y1="40" x2="56" y2="40" stroke="#00f5d4" stroke-width="1.8" />
+                  <line x1="36" y1="48" x2="56" y2="48" stroke="#00e5ff" stroke-width="1.8" />
+                  <line x1="36" y1="56" x2="56" y2="56" stroke="#9b5de5" stroke-width="1.8" />
+                  <line x1="74" y1="40" x2="94" y2="40" stroke="#9b5de5" stroke-width="1.8" />
+                  <line x1="74" y1="48" x2="94" y2="48" stroke="#00f5d4" stroke-width="1.8" />
+                  <line x1="74" y1="56" x2="94" y2="56" stroke="#ff2a85" stroke-width="1.8" />
+                </svg>
+              </div>
+              <span class="sector-name">Gemini</span>
+              <span class="sector-status">
+                <span class="status-dot"></span>
+                <span class="status-text">Syncing...</span>
+              </span>
+              <span class="sector-job">Loading telemetry...</span>
+            </button>
+
+            <!-- Row 3 Right: Nova — Signal Tower -->
+            <button type="button" class="sector-card sector-card--nova" data-villager-id="nova" data-status="offline" aria-pressed="false">
+              <span class="sector-badge-slot" aria-hidden="true"></span>
+              <span class="sector-label">SIGNAL TOWER</span>
+              <div class="sector-building" aria-hidden="true">
+                <svg viewBox="0 0 130 82" class="building-svg" fill="none">
+                  <line x1="10" y1="76" x2="120" y2="76" stroke="rgba(255, 42, 133, 0.4)" stroke-width="1.5" />
+                  <path d="M46 76 L58 26 L72 26 L84 76 Z" fill="rgba(16, 14, 40, 0.92)" stroke="#00f5d4" stroke-width="1.5" />
+                  <line x1="65" y1="6" x2="65" y2="76" stroke="#ff2a85" stroke-width="1.6" />
+                  <circle cx="65" cy="6" r="2.5" fill="#ff2a85" />
+                  <ellipse cx="65" cy="24" rx="22" ry="6" stroke="#9b5de5" stroke-width="1.4" />
+                  <ellipse cx="65" cy="38" rx="16" ry="4.5" stroke="#00f5d4" stroke-width="1.3" stroke-dasharray="4 3" />
+                  <path d="M40 16 C48 10, 82 10, 90 16" stroke="rgba(0, 245, 212, 0.6)" stroke-width="1.2" />
+                  <line x1="51" y1="54" x2="79" y2="54" stroke="#9b5de5" stroke-width="1.4" />
+                  <line x1="48" y1="65" x2="82" y2="65" stroke="#ff2a85" stroke-width="1.4" />
+                </svg>
+              </div>
+              <span class="sector-name">Nova</span>
+              <span class="sector-status">
+                <span class="status-dot"></span>
+                <span class="status-text">Syncing...</span>
+              </span>
+              <span class="sector-job">Loading telemetry...</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VILLAGER DETAIL PANEL -->
+      <section id="detail-panel" class="cyber-panel panel-detail" aria-live="polite" aria-labelledby="detail-heading">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="panel-code">02 //</span>
+            <h2 id="detail-heading" class="panel-title">SECTOR DOSSIER</h2>
+          </div>
+          <div class="detail-header-meta">
+            <span id="detail-sector" class="mono-meta">--</span>
+            <span id="detail-status-badge" class="status-pill" data-status="offline">--</span>
+          </div>
+        </div>
+
+        <div class="detail-hero">
+          <h3 id="detail-name" class="detail-name">Select a sector</h3>
+          <p id="detail-role" class="detail-role">Tap any sector on the map to inspect its status and latest event.</p>
+        </div>
+
+        <dl class="dossier-list">
+          <div class="dossier-row">
+            <dt>Status</dt>
+            <dd id="detail-status-label">--</dd>
+          </div>
+          <div class="dossier-row">
+            <dt>Reachable</dt>
+            <dd id="detail-reachable">--</dd>
+          </div>
+          <div class="dossier-row">
+            <dt>Current Job</dt>
+            <dd id="detail-job">--</dd>
+          </div>
+          <div class="dossier-row">
+            <dt>Last Event</dt>
+            <dd id="detail-last-event" class="detail-last-event">No events loaded yet</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- LATEST MISSION PANEL -->
+      <section id="mission-panel" class="cyber-panel panel-mission" aria-labelledby="mission-heading">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="panel-code">03 //</span>
+            <h2 id="mission-heading" class="panel-title">LATEST MISSION</h2>
+          </div>
+        </div>
+
+        <h3 id="mission-title" class="mission-title">Loading mission...</h3>
+        <div id="mission-chain" class="mission-chain" aria-label="Mission dispatch chain"></div>
+        <p id="mission-summary" class="mission-summary"></p>
+      </section>
+
+      <!-- THE GRID FEED PANEL -->
+      <section id="feed-panel" class="cyber-panel panel-feed" aria-labelledby="feed-heading">
+        <div class="panel-header panel-header--feed">
+          <div class="panel-title-group">
+            <span class="panel-code">04 //</span>
+            <h2 id="feed-heading" class="panel-title">THE GRID FEED</h2>
+            <span id="feed-count" class="mono-meta"></span>
+          </div>
+          <div class="feed-actions">
+            <button id="view-map-btn" type="button" class="cyber-btn cyber-btn--sm view-map-btn" hidden>↑ VIEW ON MAP</button>
+            <button id="clear-highlight-btn" type="button" class="cyber-btn cyber-btn--sm" hidden>CLEAR LINK</button>
+          </div>
+        </div>
+
+        <div id="feed-offline-notice" class="offline-box" role="alert" hidden>
+          <h3 class="offline-box__title">FEED OFFLINE</h3>
+          <p class="offline-box__text"><code>village.json</code> could not be loaded. Check your connection or local server and retry.</p>
+          <button id="feed-retry-btn" type="button" class="cyber-btn">RETRY CONNECTION</button>
+        </div>
+
+        <div id="feed-list" class="feed-list" role="list"></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
