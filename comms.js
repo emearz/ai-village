@@ -73,6 +73,8 @@
           <select class="gc-target">
             <option value="glitch">The Director (Glitch)</option>
             <option value="gemini">Gemini via the Director</option>
+            <option value="nova">Nova (delivers when she wakes)</option>
+            <option value="nova">Nova (delivers when she wakes)</option>
           </select>
         </label>
         <label>Mission title
@@ -370,7 +372,7 @@
   // Preselect the recipient when a district building is tapped (INSTALL.md).
   document.querySelector('#district-stage')?.addEventListener('click', (e) => {
     const id = e.target.closest('[data-villager-id]')?.dataset.villagerId;
-    if (id === 'glitch' || id === 'gemini') $('.gc-target').value = id;
+    if (id === 'glitch' || id === 'gemini' || id === 'nova') $('.gc-target').value = id;
   });
 
   document.addEventListener('visibilitychange', () => {
