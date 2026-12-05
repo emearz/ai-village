@@ -1,5 +1,5 @@
 // Walkable street graph. Building footprints are excluded from every route.
-export const blocks = [[82,35,278,151],[482,35,678,151],[82,282,278,391],[482,282,678,391]];
+export const blocks = [[82,35,278,151],[482,35,678,151],[82,282,278,391],[482,282,678,391],[340,440,420,488]];
 export function walkable([x,y]) { return x>=20&&x<=740&&y>=20&&y<=540&&!blocks.some(([l,t,r,b])=>x>l-10&&x<r+10&&y>t-10&&y<b+10); }
 export function route(start, end) {
  const step=10, key=([x,y])=>`${x},${y}`, snap=p=>p.map(v=>Math.round(v/step)*step);

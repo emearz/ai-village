@@ -10,3 +10,7 @@ assert.equal(resolve('gemini',null,[]).status,'unknown');
 assert.equal(resolve('glitch',{...v,latestMission:{assignedTo:'glitch',status:'running'}},[]).slot,'glitch');
 assert.equal(payload({result:'verified'}),'verified');
 console.log('8 model assertions passed');
+
+// Public status and queued jobs cannot establish a ChatGPT connection.
+for(const status of ['online','running','dormant']){const state=resolve('chatgpt',{villagers:[{id:'chatgpt',status}]},[{target:'chatgpt',status:'running'}]);assert.equal(state.slot,'chatgpt');assert.equal(state.status,'not connected');}
+console.log('ChatGPT disconnected-state regressions passed');
