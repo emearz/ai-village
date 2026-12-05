@@ -1568,3 +1568,675 @@
     initInteractivity();
   }
 })(window.GridApp);
+
+/* =========================================================
+   THE GRID — AGENT STAGE MODULE
+   Movable street characters driven ONLY by real state:
+   the Grid Gateway (when comms is unlocked) and village.json.
+   No mission active -> agents idle at their home building.
+   Dormant agents never walk.
+   ========================================================= */
+(function (GridApp) {
+  'use strict';
+
+  if (!GridApp) {
+    return;
+  }
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var AGENT_IDS = ['edward', 'glitch', 'gemini', 'nova'];
+  var MOVERS = { glitch: true, gemini: true };
+  var GATEWAY_POLL_MS = 15000;
+  var WALK_SPEED_PX_S = 120;
+
+  /* Crops of each building SVG that frame just the character figure */
+  var AGENT_VIEWBOX = {
+    edward: '50 140 40 66',
+    glitch: '48 176 56 70',
+    gemini: '50 110 40 66',
+    nova: '50 148 40 64'
+  };
+
+  /* Leg segments in each figure's original SVG coordinates.
+     Drawn behind the coat: covered at rest, swinging out while walking. */
+  var AGENT_LEGS = {
+    edward: { color: '#ffd166', x1: 65, x2: 75, y1: 186, y2: 201 },
+    glitch: { color: '#00f5d4', x1: 65.5, x2: 74.5, y1: 226, y2: 241 },
+    gemini: { color: '#00e5ff', x1: 65.5, x2: 74.5, y1: 156, y2: 171 },
+    nova: { color: '#f72585', x1: 66, x2: 74, y1: 193, y2: 208 }
+  };
+
+  /* Horizontal offset (px) so a visiting agent stands beside the resident */
+  var VISITOR_OFFSET = { glitch: 20, gemini: 40 };
+
+  var DISPLAY_NAME_FALLBACK = {
+    edward: 'The Chief',
+    glitch: 'The Director',
+    gemini: 'Gemini',
+    nova: 'Nova'
+  };
+
+  var agents = {};        /* id -> agent record */
+  var built = false;
+  var gatewayMissions = null;  /* null = gateway not unlocked / unreachable */
+  var gatewayBusy = false;
+  var gatewayTimerId = null;
+  var stageResizeObserver = null;
+  var reducedMotionQuery = null;
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function prefersReducedMotion() {
+    if (!reducedMotionQuery && typeof window !== 'undefined' && window.matchMedia) {
+      reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    }
+    return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+  }
+
+  function displayName(id) {
+    var v = GridApp.getVillagerById(id);
+    if (v && v.name) {
+      return v.name;
+    }
+    return DISPLAY_NAME_FALLBACK[id] || id;
+  }
+
+  function villagerStatus(id) {
+    var v = GridApp.getVillagerById(id);
+    return (v && v.status) || 'offline';
+  }
+
+  /* -------------------------------------------------------
+     1. Build the movable figures (clones of the in-SVG art)
+     ------------------------------------------------------- */
+  function makeLeg(x, y1, y2, color, cls) {
+    var leg = document.createElementNS(SVG_NS, 'line');
+    leg.setAttribute('x1', String(x));
+    leg.setAttribute('y1', String(y1));
+    leg.setAttribute('x2', String(x));
+    leg.setAttribute('y2', String(y2));
+    leg.setAttribute('stroke', color);
+    leg.setAttribute('stroke-width', '3.4');
+    leg.setAttribute('stroke-linecap', 'round');
+    leg.setAttribute('class', cls);
+    return leg;
+  }
+
+  function buildAgentFigure(id) {
+    var card = document.querySelector('.sector-card[data-villager-id="' + id + '"]');
+    var sourceGroup = card ? card.querySelector('.char-group') : null;
+    if (!sourceGroup) {
+      return null;
+    }
+
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', AGENT_VIEWBOX[id]);
+    svg.setAttribute('class', 'agent-svg');
+    svg.setAttribute('aria-hidden', 'true');
+
+    var group = sourceGroup.cloneNode(true);
+
+    var legs = AGENT_LEGS[id];
+    if (legs) {
+      var legL = makeLeg(legs.x1, legs.y1, legs.y2, legs.color, 'agent-leg agent-leg--l');
+      var legR = makeLeg(legs.x2, legs.y1, legs.y2, legs.color, 'agent-leg agent-leg--r');
+      var anchor = group.children.length > 0 ? group.children[0].nextSibling : null;
+      group.insertBefore(legL, anchor);
+      group.insertBefore(legR, anchor);
+    }
+
+    svg.appendChild(group);
+    return svg;
+  }
+
+  function buildAgents() {
+    var layer = byId('agent-layer');
+    var stage = byId('district-stage');
+    if (!layer || !stage || built) {
+      return;
+    }
+
+    for (var i = 0; i < AGENT_IDS.length; i += 1) {
+      var id = AGENT_IDS[i];
+      var svg = buildAgentFigure(id);
+      if (!svg) {
+        continue;
+      }
+
+      var el = document.createElement('div');
+      el.className = 'agent is-idle';
+      el.setAttribute('data-agent-id', id);
+      el.setAttribute('data-status', 'offline');
+
+      var bubble = document.createElement('div');
+      bubble.className = 'agent-bubble';
+      bubble.hidden = true;
+      el.appendChild(bubble);
+
+      var bob = document.createElement('div');
+      bob.className = 'agent-bob';
+      bob.appendChild(svg);
+      el.appendChild(bob);
+
+      var motes = document.createElement('div');
+      motes.className = 'agent-motes';
+      motes.setAttribute('aria-hidden', 'true');
+      for (var m = 1; m <= 3; m += 1) {
+        var mote = document.createElement('span');
+        mote.className = 'agent-mote agent-mote--' + m;
+        motes.appendChild(mote);
+      }
+      el.appendChild(motes);
+
+      var progress = document.createElement('div');
+      progress.className = 'agent-progress';
+      progress.hidden = true;
+      progress.appendChild(document.createElement('span'));
+      el.appendChild(progress);
+
+      var tag = document.createElement('div');
+      tag.className = 'agent-tag';
+      var nameEl = document.createElement('span');
+      nameEl.className = 'agent-name';
+      nameEl.textContent = displayName(id);
+      var stateEl = document.createElement('span');
+      stateEl.className = 'agent-state';
+      stateEl.textContent = 'IDLE';
+      tag.appendChild(nameEl);
+      tag.appendChild(stateEl);
+      el.appendChild(tag);
+
+      layer.appendChild(el);
+
+      agents[id] = {
+        id: id,
+        el: el,
+        bubbleEl: bubble,
+        nameEl: nameEl,
+        stateEl: stateEl,
+        progressEl: progress,
+        slot: id,              /* building id the agent is at / heading to */
+        phase: 'idle',         /* idle | walking | queued | working */
+        desired: { slot: id, mode: 'idle', title: '' },
+        curX: null,
+        curY: null,
+        placed: false,
+        arriveTimerId: null,
+        workCard: null
+      };
+    }
+
+    built = true;
+    stage.classList.add('agents-live');
+  }
+
+  /* -------------------------------------------------------
+     2. Geometry: street slots measured from the buildings
+     ------------------------------------------------------- */
+  function measureSlots() {
+    var stage = byId('district-stage');
+    if (!stage) {
+      return null;
+    }
+    var stageRect = stage.getBoundingClientRect();
+    if (stageRect.width <= 0 || stageRect.height <= 0) {
+      return null;
+    }
+
+    var slots = {};
+    var cards = stage.querySelectorAll('.sector-card[data-villager-id]');
+    for (var i = 0; i < cards.length; i += 1) {
+      var card = cards[i];
+      var id = card.getAttribute('data-villager-id');
+      var rect = card.getBoundingClientRect();
+      var visual = card.querySelector('.lot-visual');
+      var visualRect = visual ? visual.getBoundingClientRect() : rect;
+      slots[id] = {
+        cx: (rect.left - stageRect.left) + (rect.width / 2),
+        feetY: visualRect.bottom - stageRect.top,
+        stageWidth: stageRect.width
+      };
+    }
+    return slots;
+  }
+
+  function slotTarget(agent, slots) {
+    var slot = slots[agent.slot];
+    if (!slot) {
+      return null;
+    }
+    var x = slot.cx - (agent.el.offsetWidth / 2);
+    if (agent.slot !== agent.id) {
+      var offset = VISITOR_OFFSET[agent.id] || 20;
+      if (slot.cx > slot.stageWidth * 0.72) {
+        offset = -offset;
+      }
+      x += offset;
+    }
+    var y = slot.feetY - agent.el.offsetHeight;
+    return { x: x, y: y };
+  }
+
+  function setFacing(agent, dx) {
+    if (dx < -2) {
+      agent.el.classList.add('face-left');
+    } else if (dx > 2) {
+      agent.el.classList.remove('face-left');
+    }
+  }
+
+  function placeAgent(agent, slots, animate) {
+    var target = slotTarget(agent, slots);
+    if (!target) {
+      return;
+    }
+
+    var first = !agent.placed;
+    var dx = first || agent.curX === null ? 0 : target.x - agent.curX;
+    var dy = first || agent.curY === null ? 0 : target.y - agent.curY;
+    var dist = Math.sqrt((dx * dx) + (dy * dy));
+
+    setFacing(agent, dx);
+
+    if (!animate || first || prefersReducedMotion() || dist < 2) {
+      agent.el.style.transition = 'none';
+      agent.el.style.transform = 'translate(' + target.x + 'px, ' + target.y + 'px)';
+      /* force reflow so the snap lands before transitions are restored */
+      void agent.el.offsetWidth;
+      agent.el.style.transition = '';
+      agent.curX = target.x;
+      agent.curY = target.y;
+      agent.placed = true;
+      return 0;
+    }
+
+    var duration = Math.min(6.5, Math.max(1.6, dist / WALK_SPEED_PX_S));
+    agent.el.style.transition = 'transform ' + duration + 's ease-in-out';
+    agent.el.style.transform = 'translate(' + target.x + 'px, ' + target.y + 'px)';
+    agent.curX = target.x;
+    agent.curY = target.y;
+    agent.placed = true;
+    return duration;
+  }
+
+  /* -------------------------------------------------------
+     3. Phase / presentation
+     ------------------------------------------------------- */
+  function setWorkCard(agent, buildingId) {
+    if (agent.workCard === buildingId) {
+      return;
+    }
+    if (agent.workCard) {
+      var oldCard = document.querySelector('.sector-card[data-villager-id="' + agent.workCard + '"]');
+      if (oldCard) {
+        oldCard.classList.remove('has-worker');
+      }
+    }
+    agent.workCard = buildingId;
+    if (buildingId) {
+      var card = document.querySelector('.sector-card[data-villager-id="' + buildingId + '"]');
+      if (card) {
+        card.classList.add('has-worker');
+      }
+    }
+  }
+
+  function present(agent) {
+    var el = agent.el;
+    el.classList.toggle('is-walking', agent.phase === 'walking');
+    el.classList.toggle('is-queued', agent.phase === 'queued');
+    el.classList.toggle('is-working', agent.phase === 'working');
+    el.classList.toggle('is-idle', agent.phase === 'idle');
+    el.setAttribute('data-status', villagerStatus(agent.id));
+    agent.nameEl.textContent = displayName(agent.id);
+
+    var bubbleText = '';
+    var stateText = 'IDLE';
+    if (agent.phase === 'walking') {
+      var returning = agent.slot === agent.id;
+      stateText = returning ? 'RETURNING' : 'EN ROUTE';
+      bubbleText = returning ? 'RETURNING' : 'EN ROUTE';
+    } else if (agent.phase === 'queued') {
+      stateText = 'QUEUED';
+      bubbleText = agent.desired.title ? 'QUEUED — ' + agent.desired.title : 'QUEUED';
+    } else if (agent.phase === 'working') {
+      stateText = 'WORKING';
+      bubbleText = agent.desired.title || 'WORKING';
+    } else {
+      var status = villagerStatus(agent.id);
+      if (status === 'dormant') {
+        stateText = 'DORMANT';
+        bubbleText = 'DORMANT';
+      } else if (status === 'standby') {
+        stateText = 'STANDBY';
+      } else if (status === 'offline') {
+        stateText = 'OFFLINE';
+      }
+    }
+
+    agent.stateEl.textContent = stateText;
+    if (bubbleText) {
+      agent.bubbleEl.textContent = bubbleText;
+      agent.bubbleEl.hidden = false;
+    } else {
+      agent.bubbleEl.hidden = true;
+    }
+    agent.progressEl.hidden = agent.phase !== 'working';
+
+    setWorkCard(agent, agent.phase === 'working' ? agent.slot : null);
+  }
+
+  function onArrive(agent) {
+    if (agent.arriveTimerId !== null) {
+      clearTimeout(agent.arriveTimerId);
+      agent.arriveTimerId = null;
+    }
+    if (agent.phase !== 'walking') {
+      return;
+    }
+    agent.phase = agent.slot === agent.id ? 'idle' : agent.desired.mode;
+    present(agent);
+  }
+
+  function startWalk(agent, slots) {
+    var duration = placeAgent(agent, slots, true);
+    agent.phase = 'walking';
+    present(agent);
+    if (agent.arriveTimerId !== null) {
+      clearTimeout(agent.arriveTimerId);
+    }
+    agent.arriveTimerId = setTimeout(function () {
+      onArrive(agent);
+    }, (duration * 1000) + 250);
+  }
+
+  /* -------------------------------------------------------
+     4. Desired state from real sources
+        Priority: gateway (when unlocked & reachable)
+                  > village.json latestMission
+                  > village.json newest in-progress feed entry
+     ------------------------------------------------------- */
+  function isActiveMissionStatus(status) {
+    return status === 'in-progress' || status === 'active' || status === 'running';
+  }
+
+  function resolveDesired() {
+    var desired = {};
+    var i;
+    for (i = 0; i < AGENT_IDS.length; i += 1) {
+      desired[AGENT_IDS[i]] = { slot: AGENT_IDS[i], mode: 'idle', title: '' };
+    }
+
+    if (gatewayMissions !== null) {
+      /* Gateway is the live source of truth for the movers. */
+      var best = {};
+      for (i = 0; i < gatewayMissions.length; i += 1) {
+        var mission = gatewayMissions[i];
+        if (!mission || !MOVERS[mission.target]) {
+          continue;
+        }
+        if (mission.status !== 'queued' && mission.status !== 'running') {
+          continue;
+        }
+        var current = best[mission.target];
+        if (!current || (current.status === 'queued' && mission.status === 'running')) {
+          best[mission.target] = mission;
+        }
+      }
+      var targets = Object.keys(best);
+      for (i = 0; i < targets.length; i += 1) {
+        var m = best[targets[i]];
+        desired[targets[i]] = {
+          slot: 'edward',
+          mode: m.status === 'running' ? 'working' : 'queued',
+          title: m.title || ''
+        };
+      }
+      return desired;
+    }
+
+    var data = GridApp.state ? GridApp.state.data : null;
+    var lm = data ? data.latestMission : null;
+    var lmTime = lm && lm.time ? Date.parse(lm.time) : NaN;
+
+    if (lm && MOVERS[lm.assignedTo] && isActiveMissionStatus(lm.status)) {
+      desired[lm.assignedTo] = {
+        slot: 'edward',
+        mode: 'working',
+        title: lm.title || ''
+      };
+      return desired;
+    }
+
+    var feed = Array.isArray(GridApp.state.sortedFeed) ? GridApp.state.sortedFeed : [];
+    var assigned = {};
+    for (i = 0; i < feed.length; i += 1) {
+      var entry = feed[i];
+      if (!entry || entry.status !== 'in-progress') {
+        continue;
+      }
+      if (!MOVERS[entry.to] || !entry.from || entry.from === entry.to || assigned[entry.to]) {
+        continue;
+      }
+      if (AGENT_IDS.indexOf(entry.from) === -1) {
+        continue;
+      }
+      var entryTime = entry.time ? Date.parse(entry.time) : NaN;
+      if (!isNaN(lmTime) && (isNaN(entryTime) || entryTime <= lmTime)) {
+        continue;  /* older than the latest mission verdict — superseded */
+      }
+      desired[entry.to] = { slot: entry.from, mode: 'working', title: '' };
+      assigned[entry.to] = true;
+    }
+
+    return desired;
+  }
+
+  function applyDesired() {
+    if (!built) {
+      return;
+    }
+    var slots = measureSlots();
+    if (!slots) {
+      return;
+    }
+    var desired = resolveDesired();
+
+    for (var i = 0; i < AGENT_IDS.length; i += 1) {
+      var agent = agents[AGENT_IDS[i]];
+      if (!agent) {
+        continue;
+      }
+      var want = desired[agent.id];
+      agent.desired = want;
+
+      if (!agent.placed) {
+        agent.slot = agent.id;
+        placeAgent(agent, slots, false);
+        agent.phase = 'idle';
+        present(agent);
+        continue;
+      }
+
+      if (want.slot !== agent.slot) {
+        agent.slot = want.slot;
+        startWalk(agent, slots);
+      } else if (agent.phase !== 'walking') {
+        agent.phase = want.slot === agent.id ? 'idle' : want.mode;
+        present(agent);
+      } else {
+        present(agent);  /* retarget mid-walk: refresh bubble/state text */
+      }
+    }
+  }
+
+  function snapAll() {
+    if (!built) {
+      return;
+    }
+    var slots = measureSlots();
+    if (!slots) {
+      return;
+    }
+    for (var i = 0; i < AGENT_IDS.length; i += 1) {
+      var agent = agents[AGENT_IDS[i]];
+      if (!agent) {
+        continue;
+      }
+      if (agent.phase === 'walking') {
+        /* Layout shifted mid-walk: retarget the destination with a fresh
+           duration instead of snapping (a ResizeObserver fires once on
+           observe, so this also covers the startup pass). If the target
+           has not actually moved, leave the walk untouched. */
+        var target = slotTarget(agent, slots);
+        if (target && agent.curX !== null &&
+            (Math.abs(target.x - agent.curX) > 2 || Math.abs(target.y - agent.curY) > 2)) {
+          startWalk(agent, slots);
+        }
+      } else {
+        placeAgent(agent, slots, false);
+      }
+    }
+  }
+
+  /* -------------------------------------------------------
+     5. Gateway polling (mirrors comms.js credentials)
+     ------------------------------------------------------- */
+  function gatewayCreds() {
+    var url = '';
+    var token = '';
+    try {
+      url = (window.localStorage.getItem('grid_gateway_url') || window.GRID_GATEWAY_URL || '').replace(/\/+$/, '');
+      token = window.localStorage.getItem('grid_user_token') || '';
+    } catch (err) {
+      return null;
+    }
+    if (!url || !token) {
+      return null;
+    }
+    return { url: url, token: token };
+  }
+
+  function pollGateway() {
+    var creds = gatewayCreds();
+    if (!creds) {
+      if (gatewayMissions !== null) {
+        gatewayMissions = null;
+        applyDesired();
+      }
+      return Promise.resolve();
+    }
+    if (gatewayBusy || document.hidden) {
+      return Promise.resolve();
+    }
+    gatewayBusy = true;
+
+    var options = {
+      method: 'GET',
+      headers: { 'Authorization': 'Bearer ' + creds.token },
+      cache: 'no-store',
+      credentials: 'omit'
+    };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      options.signal = AbortSignal.timeout(15000);
+    }
+
+    return fetch(creds.url + '/missions', options)
+      .then(function (response) {
+        if (!response || !response.ok) {
+          throw new Error('gateway ' + (response ? response.status : 'no response'));
+        }
+        return response.json();
+      })
+      .then(function (body) {
+        gatewayMissions = body && Array.isArray(body.missions) ? body.missions : [];
+        applyDesired();
+      })
+      .catch(function () {
+        if (gatewayMissions !== null) {
+          gatewayMissions = null;
+          applyDesired();
+        }
+      })
+      .then(function () {
+        gatewayBusy = false;
+      });
+  }
+
+  function scheduleGatewayPoll() {
+    if (gatewayTimerId !== null) {
+      clearTimeout(gatewayTimerId);
+    }
+    gatewayTimerId = setTimeout(function () {
+      gatewayTimerId = null;
+      pollGateway().then(scheduleGatewayPoll);
+    }, GATEWAY_POLL_MS);
+  }
+
+  /* -------------------------------------------------------
+     6. Init
+     ------------------------------------------------------- */
+  function initAgentStage() {
+    buildAgents();
+    if (!built) {
+      return;
+    }
+
+    for (var i = 0; i < AGENT_IDS.length; i += 1) {
+      (function (agent) {
+        if (!agent) {
+          return;
+        }
+        agent.el.addEventListener('transitionend', function (e) {
+          if (e.propertyName === 'transform') {
+            onArrive(agent);
+          }
+        });
+      })(agents[AGENT_IDS[i]]);
+    }
+
+    GridApp.onUpdate(function () {
+      applyDesired();
+    });
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', snapAll);
+      window.addEventListener('load', snapAll);
+    }
+
+    var stage = byId('district-stage');
+    if (stage && typeof ResizeObserver !== 'undefined') {
+      stageResizeObserver = new ResizeObserver(function () {
+        snapAll();
+      });
+      stageResizeObserver.observe(stage);
+    }
+
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (typeof reducedMotionQuery.addEventListener === 'function') {
+        reducedMotionQuery.addEventListener('change', snapAll);
+      }
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) {
+        pollGateway();
+      }
+    });
+
+    requestAnimationFrame(function () {
+      applyDesired();
+    });
+    pollGateway();
+    scheduleGatewayPoll();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAgentStage);
+  } else {
+    initAgentStage();
+  }
+})(window.GridApp);

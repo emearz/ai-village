@@ -362,6 +362,11 @@
               <span class="sector-job sr-only">Loading telemetry...</span>
             </button>
           </div>
+
+          <!-- Movable agent layer: figures are cloned here by app.js (AgentStage)
+               and walk the street driven by real village.json / gateway state.
+               The in-building figures remain as the no-JS fallback. -->
+          <div id="agent-layer" class="agent-layer" aria-hidden="true"></div>
         </div>
       </section>
 

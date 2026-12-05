@@ -1497,3 +1497,360 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ==================================================
+   MOVABLE AGENT LAYER (AgentStage in app.js)
+   Figures cloned from the buildings walk the street,
+   driven only by real village.json / gateway state.
+   ================================================== */
+
+/* Once the layer is live, the in-building figures step aside
+   (layout is unchanged — visibility, not display). */
+.district-stage.agents-live .sector-lot .char-group {
+  visibility: hidden;
+}
+
+.agent-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.agent {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 46px;
+  will-change: transform;
+  transition: transform 1.6s ease-in-out;
+}
+
+.agent.is-walking {
+  z-index: 3;
+}
+
+.agent.is-working {
+  z-index: 2;
+}
+
+.agent-bob {
+  position: relative;
+}
+
+.agent-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.agent[data-agent-id="edward"] .agent-svg {
+  filter: drop-shadow(0 0 5px rgba(255, 209, 102, 0.5));
+}
+
+.agent[data-agent-id="glitch"] .agent-svg {
+  filter: drop-shadow(0 0 5px rgba(0, 245, 212, 0.5));
+}
+
+.agent[data-agent-id="gemini"] .agent-svg {
+  filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.45));
+}
+
+.agent[data-agent-id="nova"] .agent-svg {
+  filter: drop-shadow(0 0 5px rgba(247, 37, 133, 0.45));
+}
+
+.agent.face-left .agent-svg {
+  transform: scaleX(-1);
+}
+
+/* Injected legs: hidden behind the coat silhouette at rest,
+   they swing out alternately while the agent walks. */
+.agent-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+.agent.is-walking .agent-bob {
+  animation: agent-walk-bob 0.42s ease-in-out infinite;
+}
+
+.agent.is-walking .agent-leg--l {
+  animation: agent-leg-swing 0.42s ease-in-out infinite;
+}
+
+.agent.is-walking .agent-leg--r {
+  animation: agent-leg-swing 0.42s ease-in-out -0.21s infinite;
+}
+
+/* Working: quick typing/tool bob + brighter holo for the Director */
+.agent.is-working .agent-bob {
+  animation: agent-work-bob 0.3s ease-in-out infinite;
+}
+
+.agent.is-working .char-holo {
+  animation: holo-pulse 1.1s ease-in-out infinite;
+}
+
+/* Queued at the worksite: calm ready pulse, no work motion */
+.agent.is-queued .agent-bob {
+  animation: agent-queue-pulse 1.6s ease-in-out infinite;
+}
+
+/* Idle styling follows the villager's real status */
+.agent.is-idle[data-status="standby"] .agent-bob {
+  animation: agent-idle-breathe 4.4s ease-in-out infinite;
+  opacity: 0.82;
+}
+
+.agent.is-idle[data-status="dormant"] .agent-bob {
+  animation: agent-sleep 3.8s ease-in-out infinite;
+  opacity: 0.55;
+  filter: saturate(0.5);
+}
+
+.agent.is-idle[data-status="offline"] .agent-bob {
+  opacity: 0.45;
+  filter: grayscale(0.4);
+}
+
+/* Status bubble above the figure (mission title / state) */
+.agent-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  transform: translateX(-50%);
+  max-width: 132px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(0, 245, 212, 0.6);
+  background: rgba(4, 7, 18, 0.88);
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 0 10px rgba(0, 245, 212, 0.3);
+}
+
+.agent.is-working .agent-bubble {
+  border-color: rgba(255, 42, 133, 0.65);
+  color: #ffd6ec;
+  box-shadow: 0 0 10px rgba(255, 42, 133, 0.35);
+}
+
+.agent.is-idle[data-status="dormant"] .agent-bubble {
+  border-color: rgba(155, 93, 229, 0.35);
+  color: #9e789c;
+  box-shadow: none;
+  animation: pilot-faint 3.8s ease-in-out infinite;
+}
+
+/* Indeterminate progress shimmer — shown only while a mission runs */
+.agent-progress {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3px);
+  transform: translateX(-50%);
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(0, 245, 212, 0.14);
+  overflow: hidden;
+}
+
+.agent-progress > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--magenta), transparent);
+  animation: agent-progress-shimmer 1.15s linear infinite;
+}
+
+/* Data motes drifting up while working */
+.agent-motes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 55%;
+  height: 30px;
+}
+
+.agent-mote {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--cyan);
+  opacity: 0;
+}
+
+.agent-mote--1 { left: 30%; }
+.agent-mote--2 { left: 52%; background: var(--magenta); }
+.agent-mote--3 { left: 70%; background: var(--cyan-electric); }
+
+.agent.is-working .agent-mote {
+  animation: agent-mote-rise 1.5s ease-in infinite;
+}
+
+.agent.is-working .agent-mote--2 { animation-delay: 0.5s; }
+.agent.is-working .agent-mote--3 { animation-delay: 1s; }
+
+/* Name + state tag floating under the figure */
+.agent-tag {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 10px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 120px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(5, 8, 22, 0.78);
+  border: 1px solid rgba(143, 163, 199, 0.22);
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.agent-name {
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-state {
+  color: var(--text-muted);
+}
+
+.agent.is-walking .agent-state { color: var(--gold); }
+.agent.is-queued .agent-state { color: #cbb0ff; }
+.agent.is-working .agent-state { color: var(--cyan); }
+.agent.is-idle[data-status="dormant"] .agent-state { color: #9e789c; }
+.agent.is-idle[data-status="offline"] .agent-state { color: #ff99aa; }
+
+/* Workstation glow on the building hosting a working agent */
+.sector-lot.has-worker .lot-visual {
+  filter: drop-shadow(0 0 12px rgba(0, 245, 212, 0.35));
+}
+
+.sector-lot.has-worker .bldg-window {
+  opacity: 1;
+  animation: window-shimmer 1s ease-in-out infinite;
+}
+
+.sector-lot.has-worker .bldg-beacon {
+  animation: beacon-pulse 0.7s ease-in-out infinite;
+}
+
+@media (min-width: 560px) {
+  .agent {
+    width: 52px;
+  }
+}
+
+@media (min-width: 900px) {
+  .agent {
+    width: 60px;
+  }
+
+  .agent-bubble {
+    font-size: 0.6rem;
+    max-width: 170px;
+  }
+
+  .agent-tag {
+    font-size: 0.58rem;
+  }
+}
+
+@keyframes agent-walk-bob {
+  0%, 100% {
+    transform: translateY(0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(1.2deg);
+  }
+}
+
+@keyframes agent-leg-swing {
+  0%, 100% {
+    transform: rotate(19deg);
+  }
+  50% {
+    transform: rotate(-19deg);
+  }
+}
+
+@keyframes agent-work-bob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+@keyframes agent-queue-pulse {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-1px);
+    opacity: 0.82;
+  }
+}
+
+@keyframes agent-idle-breathe {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes agent-sleep {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(0.6px) scale(0.985);
+  }
+}
+
+@keyframes agent-progress-shimmer {
+  0% {
+    left: -40%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+@keyframes agent-mote-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+}
