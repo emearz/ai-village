@@ -6,14 +6,14 @@
       {
         from: 'edward',
         status: 'in-progress',
-        text: 'Edward ordered the village built: Antigravity builds it, Glitch writes all the prompts, cyberpunk theme, must work on his phone.',
+        text: 'The Chief ordered the village built: Antigravity builds it, The Director writes all the prompts, cyberpunk theme, must work on his phone.',
         time: '2026-12-05T15:00:00-06:00',
         to: 'glitch'
       },
       {
         from: 'glitch',
         status: 'done',
-        text: "Glitch checked the village video's source site (TristenOBrien.ai): the village prompts are locked behind an email signup. Edward decided to build without them.",
+        text: "The Director checked the village video's source site (TristenOBrien.ai): the village prompts are locked behind an email signup. The Chief decided to build without them.",
         time: '2026-12-05T14:56:00-06:00',
         to: 'gemini'
       },
@@ -34,41 +34,41 @@
       {
         from: 'glitch',
         status: 'done',
-        text: 'Glitch dispatched a test job to Gemini via API. Gemini was not running — the call woke it, it did the piece and sent it back. Edward never touched anything.',
+        text: 'The Director dispatched a test job to Gemini via API. Gemini was not running — the call woke it, it did the piece and sent it back. The Chief never touched anything.',
         time: '2026-12-05T14:53:00-06:00',
         to: 'gemini'
       },
       {
         from: 'edward',
         status: 'done',
-        text: 'Edward created his first ChatGPT Dot and named her Nova. She looks a lot like Glitch.',
+        text: 'The Chief created his first ChatGPT Dot and named her Nova. She looks a lot like The Director.',
         time: '2026-12-05T14:52:00-06:00',
         to: 'nova'
       }
     ],
     latestMission: {
       chain: ['edward', 'glitch', 'gemini', 'glitch'],
-      summary: 'Edward asked whether Glitch could wake another AI and get work back without him. Glitch dispatched Gemini, Gemini answered, Glitch verified and logged it. Loop proven, cloud-only, PC not involved.',
+      summary: 'The Chief asked whether The Director could wake another AI and get work back without him. The Director dispatched Gemini, Gemini answered, The Director verified and logged it. Loop proven, cloud-only, PC not involved.',
       title: 'Mission 001 — First Contact'
     },
     updated: '2026-12-05T15:00:00-06:00',
-    village: "The Grid — Edward's AI Village",
+    village: 'THE GRID — Cyberpunk AI Village',
     villagers: [
       {
         currentJob: 'Directed the village to be built',
         id: 'edward',
-        name: 'Edward',
+        name: 'The Chief',
         reachable: "He's the human. Everyone reports to him.",
         role: 'Chief Human',
-        sector: 'Overlook',
+        sector: 'The Overlook',
         status: 'online',
         statusLabel: 'In charge'
       },
       {
         currentJob: 'Wrote the village build brief; coordinating the team',
         id: 'glitch',
-        name: 'Glitch',
-        reachable: 'Edward talks to Glitch; Glitch dispatches everyone else.',
+        name: 'The Director',
+        reachable: 'The Chief talks to The Director; The Director dispatches everyone else.',
         role: 'Director / Chief of Staff (Muse)',
         sector: 'Command Spire',
         status: 'online',
@@ -78,7 +78,7 @@
         currentJob: 'Idle — last job completed Dec 5',
         id: 'gemini',
         name: 'Gemini',
-        reachable: 'Glitch reaches Gemini directly through its API. The call itself wakes it.',
+        reachable: 'The Director reaches Gemini directly through its API. The call itself wakes it.',
         role: 'Cloud worker (Google Gemini)',
         sector: 'Data Forge',
         status: 'standby',
@@ -88,11 +88,11 @@
         currentJob: 'None yet',
         id: 'nova',
         name: 'Nova',
-        reachable: "Lives inside Edward's ChatGPT. Edward created her on Dec 5, 2026.",
+        reachable: "Lives inside The Chief's ChatGPT. The Chief created her on Dec 5, 2026.",
         role: 'ChatGPT Dot',
         sector: 'Signal Tower',
         status: 'dormant',
-        statusLabel: 'Dormant — wakes when Edward opens ChatGPT'
+        statusLabel: 'Dormant — wakes when The Chief opens ChatGPT'
       }
     ]
   };
@@ -100,9 +100,9 @@
   var OFFLINE_VILLAGER_SHELL = [
     {
       id: 'edward',
-      name: 'Edward',
+      name: 'The Chief',
       role: 'Chief Human',
-      sector: 'Overlook',
+      sector: 'The Overlook',
       status: 'offline',
       statusLabel: 'Signal lost',
       currentJob: 'Feed offline',
@@ -110,7 +110,7 @@
     },
     {
       id: 'glitch',
-      name: 'Glitch',
+      name: 'The Director',
       role: 'Director / Chief of Staff (Muse)',
       sector: 'Command Spire',
       status: 'offline',
@@ -395,7 +395,7 @@
     var titleEl = getEl('village-title');
     var subtitleEl = getEl('village-subtitle');
     var updatedEl = getEl('last-updated');
-    var rawTitle = state.data && state.data.village ? String(state.data.village) : "The Grid — Edward's AI Village";
+    var rawTitle = state.data && state.data.village ? String(state.data.village) : 'THE GRID — Cyberpunk AI Village';
 
     if (rawTitle.indexOf('—') !== -1) {
       var parts = rawTitle.split('—');
@@ -444,7 +444,7 @@
 
       var statusTextEl = card.querySelector('.status-text');
       if (statusTextEl) {
-        statusTextEl.textContent = v.statusLabel || v.status || 'offline';
+        statusTextEl.textContent = String(v.status || 'offline').toUpperCase();
       }
 
       var jobEl = card.querySelector('.sector-job');
@@ -675,7 +675,7 @@
     }
 
     state.data = {
-      village: "The Grid — Edward's AI Village",
+      village: 'THE GRID — Cyberpunk AI Village',
       updated: null,
       villagers: cloneJson(OFFLINE_VILLAGER_SHELL),
       latestMission: null,
@@ -822,10 +822,20 @@
     return el;
   }
 
+  var DISPLAY_NAME_FALLBACK = {
+    edward: 'The Chief',
+    glitch: 'The Director',
+    gemini: 'Gemini',
+    nova: 'Nova'
+  };
+
   function getVillagerDisplayName(id) {
     var v = GridApp.getVillagerById(id);
     if (v && v.name) {
       return v.name;
+    }
+    if (id && DISPLAY_NAME_FALLBACK[id]) {
+      return DISPLAY_NAME_FALLBACK[id];
     }
     return id || 'Unknown';
   }
@@ -919,8 +929,8 @@
         statusBadgeEl.setAttribute('data-status', 'offline');
         statusBadgeEl.textContent = 'OFFLINE';
       }
-      if (nameEl) { nameEl.textContent = 'Select a sector'; }
-      if (roleEl) { roleEl.textContent = 'Tap any sector on the map to inspect its status and latest event.'; }
+      if (nameEl) { nameEl.textContent = 'Select a building'; }
+      if (roleEl) { roleEl.textContent = 'Tap any building or character in the district to inspect its status and latest event.'; }
       if (statusLabelEl) { statusLabelEl.textContent = '--'; }
       if (reachableEl) { reachableEl.textContent = '--'; }
       if (jobEl) { jobEl.textContent = '--'; }
@@ -981,9 +991,16 @@
       var card = cards[i];
       var id = card.getAttribute('data-villager-id');
       var rect = card.getBoundingClientRect();
+      var anchor = card.querySelector('.lot-anchor');
+      var anchorRect = anchor ? anchor.getBoundingClientRect() : null;
+      var anchorX = (rect.left - stageRect.left) + (rect.width / 2);
+      var anchorY = anchorRect && anchorRect.top > 0
+        ? (anchorRect.top - stageRect.top) + (anchorRect.height / 2)
+        : (rect.top - stageRect.top) + (rect.height * 0.28);
+
       centers[id] = {
-        x: (rect.left - stageRect.left) + (rect.width / 2),
-        y: (rect.top - stageRect.top) + (rect.height / 2),
+        x: anchorX,
+        y: anchorY,
         width: rect.width,
         height: rect.height
       };
@@ -1003,27 +1020,14 @@
       return '';
     }
 
-    var isEdwardGemini = (fromId === 'edward' && toId === 'gemini') || (fromId === 'gemini' && toId === 'edward');
-    var isEdwardNova = (fromId === 'edward' && toId === 'nova') || (fromId === 'nova' && toId === 'edward');
-    var curveOffset = Math.max(36, lastStageSize.width * 0.14);
+    var dx = Math.abs(p2.x - p1.x);
+    var arcLift = clamp(24 + (dx * 0.24), 26, 92);
+    var midX = (p1.x + p2.x) / 2;
+    var ctrlY = clamp(Math.min(p1.y, p2.y) - arcLift, 18, Math.max(18, lastStageSize.height - 20));
 
-    if (isEdwardGemini) {
-      var leftCtrlX = clamp(Math.min(p1.x, p2.x) - curveOffset, 12, Math.max(12, lastStageSize.width - 12));
-      var midYG = (p1.y + p2.y) / 2;
-      return 'M ' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1) +
-        ' Q ' + leftCtrlX.toFixed(1) + ' ' + midYG.toFixed(1) + ' ' +
-        p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
-    }
-
-    if (isEdwardNova) {
-      var rightCtrlX = clamp(Math.max(p1.x, p2.x) + curveOffset, 12, Math.max(12, lastStageSize.width - 12));
-      var midYN = (p1.y + p2.y) / 2;
-      return 'M ' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1) +
-        ' Q ' + rightCtrlX.toFixed(1) + ' ' + midYN.toFixed(1) + ' ' +
-        p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
-    }
-
-    return 'M ' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1) + ' L ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
+    return 'M ' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1) +
+      ' Q ' + midX.toFixed(1) + ' ' + ctrlY.toFixed(1) + ' ' +
+      p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
   }
 
   function renderBaseConduits(centers) {

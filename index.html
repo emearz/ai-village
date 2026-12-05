@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>THE GRID — Edward's Cyberpunk AI Village</title>
+  <title>THE GRID — Cyberpunk AI Village</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
@@ -13,15 +13,14 @@
   <div class="app-shell">
     <header class="grid-header">
       <div class="brand-block">
-        <div class="brand-kicker">SECTOR 00 // NEURAL DISTRICT</div>
         <h1 id="village-title">THE GRID</h1>
-        <p id="village-subtitle">Edward's AI Village</p>
+        <p id="village-subtitle">Cyberpunk AI Village</p>
       </div>
 
       <div class="telemetry-controls">
         <span id="connection-badge" class="status-pill" data-mode="loading">SYNCING</span>
         <span id="last-updated" class="mono-meta">Updated: --</span>
-        <button id="refresh-btn" type="button" class="cyber-btn" aria-label="Refresh village data">
+        <button id="refresh-btn" type="button" class="cyber-btn cyber-btn--compact" aria-label="Refresh village data">
           <span aria-hidden="true">↻</span> SYNC
         </button>
       </div>
@@ -33,17 +32,109 @@
     </div>
 
     <main class="grid-layout">
-      <!-- DISTRICT MAP PANEL -->
-      <section id="district-section" class="cyber-panel panel-map" aria-labelledby="district-heading">
-        <div class="panel-header">
-          <div class="panel-title-group">
-            <span class="panel-code">01 //</span>
-            <h2 id="district-heading" class="panel-title">DISTRICT MAP</h2>
-          </div>
-          <div id="pulse-indicator" class="pulse-indicator" hidden></div>
-        </div>
+      <!-- HERO DISTRICT SCENE -->
+      <section id="district-section" class="scene-hero panel-map" aria-labelledby="district-heading">
+        <h2 id="district-heading" class="sr-only">The Grid Night District Scene</h2>
 
-        <div id="district-stage" class="district-stage">
+        <div id="district-stage" class="district-stage scene-viewport">
+          <!-- Floating minimal HUD over night sky -->
+          <div class="scene-hud">
+            <span class="scene-hud-tag">THE GRID // NIGHT DISTRICT</span>
+            <div id="pulse-indicator" class="pulse-indicator" hidden></div>
+          </div>
+
+          <!-- Night sky: gradient, stars, cyber perspective sky-grid, horizon haze, distant skyline -->
+          <div class="scene-sky" aria-hidden="true">
+            <svg class="scene-backdrop-svg" viewBox="0 0 1200 480" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#03050d" />
+                  <stop offset="52%" stop-color="#080e24" />
+                  <stop offset="85%" stop-color="#121436" />
+                  <stop offset="100%" stop-color="#1a1238" />
+                </linearGradient>
+                <radialGradient id="horizon-haze" cx="44%" cy="84%" r="52%">
+                  <stop offset="0%" stop-color="rgba(255, 42, 133, 0.28)" />
+                  <stop offset="45%" stop-color="rgba(0, 245, 212, 0.14)" />
+                  <stop offset="100%" stop-color="rgba(10, 14, 34, 0)" />
+                </radialGradient>
+                <linearGradient id="sky-grid-fade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(0, 245, 212, 0.02)" />
+                  <stop offset="70%" stop-color="rgba(0, 245, 212, 0.09)" />
+                  <stop offset="100%" stop-color="rgba(155, 93, 229, 0.16)" />
+                </linearGradient>
+              </defs>
+
+              <rect width="1200" height="480" fill="url(#sky-grad)" />
+              <rect width="1200" height="480" fill="url(#horizon-haze)" />
+
+              <!-- Subtle perspective sky grid -->
+              <g stroke="url(#sky-grid-fade)" stroke-width="1" fill="none">
+                <line x1="0" y1="70" x2="1200" y2="70" />
+                <line x1="0" y1="140" x2="1200" y2="140" />
+                <line x1="0" y1="220" x2="1200" y2="220" />
+                <line x1="0" y1="310" x2="1200" y2="310" />
+                <line x1="600" y1="0" x2="600" y2="410" />
+                <line x1="420" y1="0" x2="260" y2="410" />
+                <line x1="240" y1="0" x2="0" y2="360" />
+                <line x1="780" y1="0" x2="940" y2="410" />
+                <line x1="960" y1="0" x2="1200" y2="360" />
+              </g>
+
+              <!-- Starfield -->
+              <g class="sky-stars">
+                <circle class="star star--a" cx="85" cy="48" r="1.2" fill="#e6f1ff" />
+                <circle class="star star--b" cx="170" cy="92" r="1.5" fill="#00f5d4" />
+                <circle class="star star--c" cx="265" cy="36" r="1.1" fill="#e6f1ff" />
+                <circle class="star star--a" cx="355" cy="118" r="1.3" fill="#9b5de5" />
+                <circle class="star star--b" cx="460" cy="54" r="1.1" fill="#e6f1ff" />
+                <circle class="star star--c" cx="555" cy="88" r="1.4" fill="#00e5ff" />
+                <circle class="star star--a" cx="650" cy="42" r="1.2" fill="#e6f1ff" />
+                <circle class="star star--b" cx="745" cy="108" r="1.5" fill="#ff2a85" />
+                <circle class="star star--c" cx="845" cy="60" r="1.1" fill="#e6f1ff" />
+                <circle class="star star--a" cx="940" cy="128" r="1.3" fill="#00f5d4" />
+                <circle class="star star--b" cx="1040" cy="48" r="1.4" fill="#e6f1ff" />
+                <circle class="star star--c" cx="1135" cy="96" r="1.2" fill="#9b5de5" />
+                <circle class="star star--a" cx="128" cy="162" r="1" fill="#e6f1ff" />
+                <circle class="star star--b" cx="695" cy="155" r="1.1" fill="#00e5ff" />
+                <circle class="star star--c" cx="890" cy="165" r="1" fill="#e6f1ff" />
+              </g>
+
+              <!-- Distant dark megacity skyline silhouette -->
+              <path
+                d="M0 410 L0 310 L42 310 L42 260 L82 260 L82 325 L120 325 L120 225 L168 225 L168 295 L210 295 L210 245 L252 245 L252 330 L300 330 L300 200 L338 200 L338 178 L350 178 L350 200 L380 200 L380 288 L430 288 L430 232 L485 232 L485 308 L535 308 L535 210 L585 210 L585 275 L640 275 L640 190 L692 190 L692 265 L745 265 L745 230 L805 230 L805 312 L855 312 L855 198 L912 198 L912 280 L965 280 L965 236 L1020 236 L1020 302 L1075 302 L1075 215 L1128 215 L1128 286 L1168 286 L1168 250 L1200 250 L1200 410 Z"
+                fill="rgba(6, 9, 22, 0.88)"
+                stroke="rgba(155, 93, 229, 0.16)"
+                stroke-width="1"
+              />
+
+              <!-- Faint distant megacity window pinpricks -->
+              <g fill="rgba(0, 229, 255, 0.28)">
+                <rect x="134" y="242" width="4" height="4" />
+                <rect x="148" y="256" width="4" height="4" />
+                <rect x="318" y="220" width="4" height="4" />
+                <rect x="360" y="238" width="4" height="4" />
+                <rect x="550" y="228" width="4" height="4" />
+                <rect x="656" y="210" width="4" height="4" />
+                <rect x="875" y="218" width="4" height="4" />
+                <rect x="1095" y="236" width="4" height="4" />
+              </g>
+              <g fill="rgba(255, 42, 133, 0.24)">
+                <rect x="58" y="276" width="4" height="4" />
+                <rect x="452" y="248" width="4" height="4" />
+                <rect x="768" y="246" width="4" height="4" />
+                <rect x="985" y="254" width="4" height="4" />
+              </g>
+            </svg>
+          </div>
+
+          <!-- Street / Plaza Floor at bottom of scene -->
+          <div class="scene-plaza" aria-hidden="true">
+            <div class="plaza-curb"></div>
+            <div class="plaza-grid"></div>
+          </div>
+
+          <!-- Overhead Sky Conduit & Dispatch Pulse SVG Layer -->
           <svg id="conduit-svg" class="conduit-layer" aria-hidden="true">
             <defs>
               <filter id="glow-cyan" filterUnits="userSpaceOnUse" x="-20%" y="-20%" width="140%" height="140%">
@@ -67,119 +158,205 @@
                   <feMergeNode in="SourceGraphic"></feMergeNode>
                 </feMerge>
               </filter>
+              <filter id="glow-gold" filterUnits="userSpaceOnUse" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3.5" result="blur"></feGaussianBlur>
+                <feMerge>
+                  <feMergeNode in="blur"></feMergeNode>
+                  <feMergeNode in="SourceGraphic"></feMergeNode>
+                </feMerge>
+              </filter>
             </defs>
             <g id="conduit-lines"></g>
             <g id="highlight-layer"></g>
             <g id="pulse-layer"></g>
           </svg>
 
-          <div class="sectors-grid">
-            <!-- Row 1: Edward — Overlook -->
-            <button type="button" class="sector-card sector-card--edward" data-villager-id="edward" data-status="offline" aria-pressed="false">
+          <!-- Street-Level 4-Building & Character Lineup -->
+          <div class="sectors-grid scene-street">
+            <!-- Lot 1: The Chief — The Overlook -->
+            <button type="button" class="sector-card sector-lot sector-card--edward" data-villager-id="edward" data-status="offline" aria-pressed="false">
               <span class="sector-badge-slot" aria-hidden="true"></span>
-              <span class="sector-label">OVERLOOK</span>
-              <div class="sector-building" aria-hidden="true">
-                <svg viewBox="0 0 140 84" class="building-svg" fill="none">
-                  <line x1="12" y1="78" x2="128" y2="78" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5" />
-                  <path d="M36 78 L42 38 L98 38 L104 78" fill="rgba(10, 18, 40, 0.9)" stroke="#00f5d4" stroke-width="1.5" />
-                  <path d="M18 38 L30 22 L110 22 L122 38 Z" fill="rgba(0, 245, 212, 0.12)" stroke="#00e5ff" stroke-width="1.75" />
-                  <rect x="40" y="12" width="60" height="10" rx="2" fill="rgba(155, 93, 229, 0.25)" stroke="#9b5de5" stroke-width="1.4" />
-                  <line x1="28" y1="30" x2="112" y2="30" stroke="#00f5d4" stroke-width="1.5" stroke-dasharray="4 3" />
-                  <rect x="56" y="46" width="28" height="32" fill="rgba(0, 229, 255, 0.08)" stroke="rgba(0, 229, 255, 0.55)" stroke-width="1.2" />
-                  <line x1="70" y1="6" x2="70" y2="12" stroke="#ff2a85" stroke-width="2" />
-                  <circle cx="70" cy="5" r="2.5" fill="#ff2a85" />
-                  <line x1="48" y1="54" x2="52" y2="54" stroke="#00f5d4" stroke-width="1.5" />
-                  <line x1="88" y1="54" x2="92" y2="54" stroke="#00f5d4" stroke-width="1.5" />
-                  <line x1="48" y1="63" x2="52" y2="63" stroke="#9b5de5" stroke-width="1.5" />
-                  <line x1="88" y1="63" x2="92" y2="63" stroke="#9b5de5" stroke-width="1.5" />
+              <span class="sector-label neon-sign">THE OVERLOOK</span>
+              <span class="lot-anchor" aria-hidden="true"></span>
+              <div class="sector-building lot-visual" aria-hidden="true">
+                <svg viewBox="0 0 140 205" class="building-svg" fill="none">
+                  <!-- Building: Cantilevered Penthouse Tower -->
+                  <g class="bldg-group">
+                    <line x1="70" y1="8" x2="70" y2="24" stroke="#ffd166" stroke-width="2" />
+                    <circle class="bldg-beacon" cx="70" cy="7" r="3" fill="#ffd166" />
+                    <rect x="42" y="24" width="56" height="14" rx="2" fill="#0d1530" stroke="#ffd166" stroke-width="1.5" />
+                    <path d="M18 38 L122 38 L114 58 L26 58 Z" fill="#101a3a" stroke="#00e5ff" stroke-width="1.8" />
+                    <rect class="bldg-window" x="30" y="43" width="80" height="8" rx="1.5" fill="#ffd166" />
+                    <path d="M34 58 L106 58 L110 176 L30 176 Z" fill="#091026" stroke="#00e5ff" stroke-width="1.6" />
+                    <!-- Tower lit windows -->
+                    <rect class="bldg-window" x="42" y="68" width="22" height="10" rx="1" fill="#00e5ff" />
+                    <rect class="bldg-window" x="76" y="68" width="22" height="10" rx="1" fill="#ffd166" />
+                    <rect class="bldg-window" x="42" y="88" width="22" height="10" rx="1" fill="#ffd166" />
+                    <rect class="bldg-window" x="76" y="88" width="22" height="10" rx="1" fill="#00e5ff" />
+                    <rect class="bldg-window" x="42" y="108" width="22" height="10" rx="1" fill="#00e5ff" />
+                    <rect class="bldg-window" x="76" y="108" width="22" height="10" rx="1" fill="#ffd166" />
+                    <rect class="bldg-window bldg-window--pilot" x="56" y="136" width="28" height="40" rx="1.5" fill="rgba(255, 209, 102, 0.28)" stroke="#ffd166" stroke-width="1.2" />
+                  </g>
+                  <!-- Character Figure: The Chief in cyber-coat + visor standing on plaza -->
+                  <g class="char-group">
+                    <ellipse class="char-aura" cx="70" cy="196" rx="22" ry="4.5" fill="rgba(255, 209, 102, 0.4)" />
+                    <path d="M61 195 L63 176 L58 175 L61 160 L79 160 L82 175 L77 176 L79 195 Z" fill="#060914" stroke="#ffd166" stroke-width="1.5" />
+                    <circle cx="70" cy="151" r="6" fill="#060914" stroke="#ffd166" stroke-width="1.5" />
+                    <line class="char-visor" x1="65.5" y1="150.5" x2="74.5" y2="150.5" stroke="#00e5ff" stroke-width="2.2" stroke-linecap="round" />
+                  </g>
                 </svg>
               </div>
-              <span class="sector-name">Edward</span>
-              <span class="sector-status">
-                <span class="status-dot"></span>
-                <span class="status-text">Syncing...</span>
-              </span>
-              <span class="sector-job">Loading telemetry...</span>
+              <div class="lot-plaza-plate">
+                <span class="sector-name">The Chief</span>
+                <span class="sector-status">
+                  <span class="status-dot"></span>
+                  <span class="status-text">SYNC</span>
+                </span>
+              </div>
+              <span class="sector-job sr-only">Loading telemetry...</span>
             </button>
 
-            <!-- Row 2: Glitch — Command Spire -->
-            <button type="button" class="sector-card sector-card--glitch" data-villager-id="glitch" data-status="offline" aria-pressed="false">
+            <!-- Lot 2: The Director — Command Spire (Tallest Central Tower) -->
+            <button type="button" class="sector-card sector-lot sector-card--glitch" data-villager-id="glitch" data-status="offline" aria-pressed="false">
               <span class="sector-badge-slot" aria-hidden="true"></span>
-              <span class="sector-label">COMMAND SPIRE</span>
-              <div class="sector-building" aria-hidden="true">
-                <svg viewBox="0 0 140 94" class="building-svg" fill="none">
-                  <line x1="14" y1="88" x2="126" y2="88" stroke="rgba(255, 42, 133, 0.45)" stroke-width="1.5" />
-                  <path d="M44 88 L52 34 L88 34 L96 88 Z" fill="rgba(16, 12, 38, 0.92)" stroke="#9b5de5" stroke-width="1.6" />
-                  <path d="M58 88 L62 20 L78 20 L82 88" fill="rgba(0, 245, 212, 0.1)" stroke="#00f5d4" stroke-width="1.6" />
-                  <polygon points="65,20 70,4 75,20" fill="rgba(255, 42, 133, 0.3)" stroke="#ff2a85" stroke-width="1.5" />
-                  <circle cx="70" cy="4" r="2.5" fill="#00f5d4" />
-                  <path d="M34 52 L106 52" stroke="#ff2a85" stroke-width="1.6" />
-                  <path d="M40 66 L100 66" stroke="#00f5d4" stroke-width="1.3" stroke-dasharray="6 3" />
-                  <path d="M36 44 L48 36 L48 72 L36 78 Z" fill="rgba(155, 93, 229, 0.16)" stroke="#9b5de5" stroke-width="1.2" />
-                  <path d="M104 44 L92 36 L92 72 L104 78 Z" fill="rgba(255, 42, 133, 0.16)" stroke="#ff2a85" stroke-width="1.2" />
-                  <line x1="70" y1="24" x2="70" y2="82" stroke="#00f5d4" stroke-width="1.5" />
-                  <circle cx="70" cy="52" r="4" fill="#ff2a85" stroke="#00f5d4" stroke-width="1.2" />
+              <span class="sector-label neon-sign">COMMAND SPIRE</span>
+              <span class="lot-anchor" aria-hidden="true"></span>
+              <div class="sector-building lot-visual" aria-hidden="true">
+                <svg viewBox="0 0 140 245" class="building-svg" fill="none">
+                  <!-- Building: Tallest Stepped Cyberpunk Spire -->
+                  <g class="bldg-group">
+                    <line x1="70" y1="4" x2="70" y2="28" stroke="#ff2a85" stroke-width="2" />
+                    <circle class="bldg-beacon" cx="70" cy="5" r="3.2" fill="#00f5d4" />
+                    <polygon points="56,28 70,12 84,28" fill="#180d36" stroke="#ff2a85" stroke-width="1.6" />
+                    <rect x="46" y="28" width="48" height="32" fill="#0d0c28" stroke="#00f5d4" stroke-width="1.6" />
+                    <path d="M32 60 L108 60 L114 140 L26 140 Z" fill="#0b0b24" stroke="#9b5de5" stroke-width="1.7" />
+                    <path d="M22 140 L118 140 L122 216 L18 216 Z" fill="#08091e" stroke="#00f5d4" stroke-width="1.7" />
+                    <!-- Side holo fins -->
+                    <path d="M16 92 L30 78 L30 132 L16 142 Z" fill="rgba(155, 93, 229, 0.22)" stroke="#9b5de5" stroke-width="1.2" />
+                    <path d="M124 92 L110 78 L110 132 L124 142 Z" fill="rgba(255, 42, 133, 0.22)" stroke="#ff2a85" stroke-width="1.2" />
+                    <!-- Central energy spine & core -->
+                    <line x1="70" y1="32" x2="70" y2="210" stroke="#00f5d4" stroke-width="1.6" />
+                    <circle class="bldg-window bldg-window--pilot" cx="70" cy="96" r="7" fill="#ff2a85" stroke="#00f5d4" stroke-width="1.4" />
+                    <!-- Spire lit windows -->
+                    <rect class="bldg-window" x="54" y="37" width="10" height="14" rx="1" fill="#00f5d4" />
+                    <rect class="bldg-window" x="76" y="37" width="10" height="14" rx="1" fill="#ff2a85" />
+                    <rect class="bldg-window" x="39" y="74" width="18" height="9" rx="1" fill="#00f5d4" />
+                    <rect class="bldg-window" x="83" y="74" width="18" height="9" rx="1" fill="#ff2a85" />
+                    <rect class="bldg-window" x="39" y="114" width="18" height="9" rx="1" fill="#9b5de5" />
+                    <rect class="bldg-window" x="83" y="114" width="18" height="9" rx="1" fill="#00f5d4" />
+                    <rect class="bldg-window" x="30" y="152" width="28" height="8" rx="1" fill="#00f5d4" />
+                    <rect class="bldg-window" x="82" y="152" width="28" height="8" rx="1" fill="#ff2a85" />
+                    <rect class="bldg-window" x="30" y="168" width="28" height="8" rx="1" fill="#ff2a85" />
+                    <rect class="bldg-window" x="82" y="168" width="28" height="8" rx="1" fill="#00f5d4" />
+                    <rect class="bldg-window" x="54" y="186" width="32" height="30" rx="2" fill="rgba(0, 245, 212, 0.25)" stroke="#00f5d4" stroke-width="1.3" />
+                  </g>
+                  <!-- Character Figure: The Director with glowing visor & floating holo-console -->
+                  <g class="char-group">
+                    <ellipse class="char-aura" cx="70" cy="236" rx="24" ry="4.5" fill="rgba(0, 245, 212, 0.45)" />
+                    <path d="M60 235 L62 214 L56 211 L60 196 L80 196 L84 211 L78 214 L80 235 Z" fill="#060816" stroke="#00f5d4" stroke-width="1.6" />
+                    <circle cx="70" cy="187" r="6.2" fill="#060816" stroke="#ff2a85" stroke-width="1.5" />
+                    <line class="char-visor" x1="65" y1="186.5" x2="75" y2="186.5" stroke="#00f5d4" stroke-width="2.2" stroke-linecap="round" />
+                    <!-- Floating holo-console in front -->
+                    <polygon class="char-holo" points="82,205 97,200 95,212 82,213" fill="rgba(0, 245, 212, 0.3)" stroke="#00f5d4" stroke-width="1.1" />
+                  </g>
                 </svg>
               </div>
-              <span class="sector-name">Glitch</span>
-              <span class="sector-status">
-                <span class="status-dot"></span>
-                <span class="status-text">Syncing...</span>
-              </span>
-              <span class="sector-job">Loading telemetry...</span>
+              <div class="lot-plaza-plate">
+                <span class="sector-name">The Director</span>
+                <span class="sector-status">
+                  <span class="status-dot"></span>
+                  <span class="status-text">SYNC</span>
+                </span>
+              </div>
+              <span class="sector-job sr-only">Loading telemetry...</span>
             </button>
 
-            <!-- Row 3 Left: Gemini — Data Forge -->
-            <button type="button" class="sector-card sector-card--gemini" data-villager-id="gemini" data-status="offline" aria-pressed="false">
+            <!-- Lot 3: Gemini — Data Forge (Broad Industrial Server Monolith) -->
+            <button type="button" class="sector-card sector-lot sector-card--gemini" data-villager-id="gemini" data-status="offline" aria-pressed="false">
               <span class="sector-badge-slot" aria-hidden="true"></span>
-              <span class="sector-label">DATA FORGE</span>
-              <div class="sector-building" aria-hidden="true">
-                <svg viewBox="0 0 130 82" class="building-svg" fill="none">
-                  <line x1="10" y1="76" x2="120" y2="76" stroke="rgba(155, 93, 229, 0.4)" stroke-width="1.5" />
-                  <rect x="24" y="24" width="82" height="52" rx="2" fill="rgba(12, 18, 42, 0.92)" stroke="#00e5ff" stroke-width="1.6" />
-                  <rect x="34" y="10" width="16" height="14" fill="rgba(155, 93, 229, 0.25)" stroke="#9b5de5" stroke-width="1.4" />
-                  <rect x="80" y="10" width="16" height="14" fill="rgba(155, 93, 229, 0.25)" stroke="#9b5de5" stroke-width="1.4" />
-                  <rect x="32" y="32" width="28" height="36" fill="rgba(0, 229, 255, 0.08)" stroke="rgba(0, 229, 255, 0.55)" stroke-width="1.2" />
-                  <rect x="70" y="32" width="28" height="36" fill="rgba(155, 93, 229, 0.1)" stroke="rgba(155, 93, 229, 0.65)" stroke-width="1.2" />
-                  <line x1="36" y1="40" x2="56" y2="40" stroke="#00f5d4" stroke-width="1.8" />
-                  <line x1="36" y1="48" x2="56" y2="48" stroke="#00e5ff" stroke-width="1.8" />
-                  <line x1="36" y1="56" x2="56" y2="56" stroke="#9b5de5" stroke-width="1.8" />
-                  <line x1="74" y1="40" x2="94" y2="40" stroke="#9b5de5" stroke-width="1.8" />
-                  <line x1="74" y1="48" x2="94" y2="48" stroke="#00f5d4" stroke-width="1.8" />
-                  <line x1="74" y1="56" x2="94" y2="56" stroke="#ff2a85" stroke-width="1.8" />
+              <span class="sector-label neon-sign">DATA FORGE</span>
+              <span class="lot-anchor" aria-hidden="true"></span>
+              <div class="sector-building lot-visual" aria-hidden="true">
+                <svg viewBox="0 0 140 175" class="building-svg" fill="none">
+                  <!-- Building: Industrial Server Forge with twin stacks -->
+                  <g class="bldg-group">
+                    <rect x="28" y="14" width="18" height="24" fill="#10183a" stroke="#9b5de5" stroke-width="1.5" />
+                    <rect x="94" y="14" width="18" height="24" fill="#10183a" stroke="#9b5de5" stroke-width="1.5" />
+                    <line class="bldg-beacon" x1="37" y1="8" x2="37" y2="14" stroke="#00e5ff" stroke-width="2" />
+                    <line class="bldg-beacon" x1="103" y1="8" x2="103" y2="14" stroke="#00e5ff" stroke-width="2" />
+                    <rect x="16" y="38" width="108" height="108" rx="3" fill="#091028" stroke="#00e5ff" stroke-width="1.7" />
+                    <!-- Server rack bays -->
+                    <rect x="26" y="48" width="38" height="58" rx="1.5" fill="rgba(0, 229, 255, 0.06)" stroke="rgba(0, 229, 255, 0.45)" stroke-width="1.1" />
+                    <rect x="76" y="48" width="38" height="58" rx="1.5" fill="rgba(155, 93, 229, 0.08)" stroke="rgba(155, 93, 229, 0.5)" stroke-width="1.1" />
+                    <line class="bldg-window" x1="31" y1="58" x2="59" y2="58" stroke="#00e5ff" stroke-width="2.4" />
+                    <line class="bldg-window" x1="31" y1="70" x2="59" y2="70" stroke="#00f5d4" stroke-width="2.4" />
+                    <line class="bldg-window" x1="31" y1="82" x2="59" y2="82" stroke="#9b5de5" stroke-width="2.4" />
+                    <line class="bldg-window" x1="31" y1="94" x2="59" y2="94" stroke="#00e5ff" stroke-width="2.4" />
+                    <line class="bldg-window" x1="81" y1="58" x2="109" y2="58" stroke="#9b5de5" stroke-width="2.4" />
+                    <line class="bldg-window" x1="81" y1="70" x2="109" y2="70" stroke="#00e5ff" stroke-width="2.4" />
+                    <line class="bldg-window" x1="81" y1="82" x2="109" y2="82" stroke="#00f5d4" stroke-width="2.4" />
+                    <line class="bldg-window" x1="81" y1="94" x2="109" y2="94" stroke="#9b5de5" stroke-width="2.4" />
+                    <!-- Forge bay door -->
+                    <rect class="bldg-window bldg-window--pilot" x="50" y="114" width="40" height="32" rx="1.5" fill="rgba(0, 229, 255, 0.2)" stroke="#00e5ff" stroke-width="1.3" />
+                  </g>
+                  <!-- Character Figure: Gemini cyber-worker -->
+                  <g class="char-group">
+                    <ellipse class="char-aura" cx="70" cy="166" rx="22" ry="4.5" fill="rgba(0, 229, 255, 0.32)" />
+                    <path d="M61 165 L63 145 L58 143 L62 130 L78 130 L82 143 L77 145 L79 165 Z" fill="#060916" stroke="#00e5ff" stroke-width="1.5" />
+                    <polygon points="64,126 70,115 76,126" fill="#060916" stroke="#9b5de5" stroke-width="1.4" />
+                    <line class="char-visor" x1="66" y1="122" x2="74" y2="122" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" />
+                  </g>
                 </svg>
               </div>
-              <span class="sector-name">Gemini</span>
-              <span class="sector-status">
-                <span class="status-dot"></span>
-                <span class="status-text">Syncing...</span>
-              </span>
-              <span class="sector-job">Loading telemetry...</span>
+              <div class="lot-plaza-plate">
+                <span class="sector-name">Gemini</span>
+                <span class="sector-status">
+                  <span class="status-dot"></span>
+                  <span class="status-text">SYNC</span>
+                </span>
+              </div>
+              <span class="sector-job sr-only">Loading telemetry...</span>
             </button>
 
-            <!-- Row 3 Right: Nova — Signal Tower -->
-            <button type="button" class="sector-card sector-card--nova" data-villager-id="nova" data-status="offline" aria-pressed="false">
+            <!-- Lot 4: Nova — Signal Tower (Slender Broadcast Antenna Tower) -->
+            <button type="button" class="sector-card sector-lot sector-card--nova" data-villager-id="nova" data-status="offline" aria-pressed="false">
               <span class="sector-badge-slot" aria-hidden="true"></span>
-              <span class="sector-label">SIGNAL TOWER</span>
-              <div class="sector-building" aria-hidden="true">
-                <svg viewBox="0 0 130 82" class="building-svg" fill="none">
-                  <line x1="10" y1="76" x2="120" y2="76" stroke="rgba(255, 42, 133, 0.4)" stroke-width="1.5" />
-                  <path d="M46 76 L58 26 L72 26 L84 76 Z" fill="rgba(16, 14, 40, 0.92)" stroke="#00f5d4" stroke-width="1.5" />
-                  <line x1="65" y1="6" x2="65" y2="76" stroke="#ff2a85" stroke-width="1.6" />
-                  <circle cx="65" cy="6" r="2.5" fill="#ff2a85" />
-                  <ellipse cx="65" cy="24" rx="22" ry="6" stroke="#9b5de5" stroke-width="1.4" />
-                  <ellipse cx="65" cy="38" rx="16" ry="4.5" stroke="#00f5d4" stroke-width="1.3" stroke-dasharray="4 3" />
-                  <path d="M40 16 C48 10, 82 10, 90 16" stroke="rgba(0, 245, 212, 0.6)" stroke-width="1.2" />
-                  <line x1="51" y1="54" x2="79" y2="54" stroke="#9b5de5" stroke-width="1.4" />
-                  <line x1="48" y1="65" x2="82" y2="65" stroke="#ff2a85" stroke-width="1.4" />
+              <span class="sector-label neon-sign">SIGNAL TOWER</span>
+              <span class="lot-anchor" aria-hidden="true"></span>
+              <div class="sector-building lot-visual" aria-hidden="true">
+                <svg viewBox="0 0 140 212" class="building-svg" fill="none">
+                  <!-- Building: Slender Broadcast Spire with Dish Rings -->
+                  <g class="bldg-group">
+                    <line x1="70" y1="6" x2="70" y2="183" stroke="#f72585" stroke-width="1.6" />
+                    <circle class="bldg-beacon bldg-window--pilot" cx="70" cy="7" r="3" fill="#f72585" />
+                    <ellipse cx="70" cy="36" rx="28" ry="7" stroke="#9b5de5" stroke-width="1.5" />
+                    <ellipse cx="70" cy="54" rx="20" ry="5.5" stroke="#f72585" stroke-width="1.3" stroke-dasharray="5 3" />
+                    <path d="M50 183 L60 64 L80 64 L90 183 Z" fill="#0c0a24" stroke="#9b5de5" stroke-width="1.6" />
+                    <rect class="bldg-window" x="62" y="76" width="16" height="8" rx="1" fill="#f72585" />
+                    <rect class="bldg-window" x="60" y="96" width="20" height="8" rx="1" fill="#9b5de5" />
+                    <rect class="bldg-window" x="58" y="116" width="24" height="8" rx="1" fill="#00f5d4" />
+                    <rect class="bldg-window" x="56" y="136" width="28" height="8" rx="1" fill="#f72585" />
+                    <!-- Single faint pilot light window that stays gently lit when dormant -->
+                    <rect class="bldg-window bldg-window--pilot" x="61" y="156" width="18" height="27" rx="1.5" fill="rgba(247, 37, 133, 0.25)" stroke="#f72585" stroke-width="1.2" />
+                    <circle class="bldg-pilot-dot" cx="70" cy="166" r="2.4" fill="#f72585" />
+                  </g>
+                  <!-- Character Figure: Nova sleek silhouette echoing The Director -->
+                  <g class="char-group">
+                    <ellipse class="char-aura" cx="70" cy="203" rx="20" ry="4" fill="rgba(247, 37, 133, 0.28)" />
+                    <path d="M62 202 L64 183 L59 180 L63 166 L77 166 L81 180 L76 183 L78 202 Z" fill="#060816" stroke="#f72585" stroke-width="1.4" />
+                    <circle cx="70" cy="158" r="5.6" fill="#060816" stroke="#9b5de5" stroke-width="1.4" />
+                    <line class="char-visor" x1="66" y1="157.5" x2="74" y2="157.5" stroke="#f72585" stroke-width="1.8" stroke-linecap="round" />
+                  </g>
                 </svg>
               </div>
-              <span class="sector-name">Nova</span>
-              <span class="sector-status">
-                <span class="status-dot"></span>
-                <span class="status-text">Syncing...</span>
-              </span>
-              <span class="sector-job">Loading telemetry...</span>
+              <div class="lot-plaza-plate">
+                <span class="sector-name">Nova</span>
+                <span class="sector-status">
+                  <span class="status-dot"></span>
+                  <span class="status-text">SYNC</span>
+                </span>
+              </div>
+              <span class="sector-job sr-only">Loading telemetry...</span>
             </button>
           </div>
         </div>
@@ -189,7 +366,7 @@
       <section id="detail-panel" class="cyber-panel panel-detail" aria-live="polite" aria-labelledby="detail-heading">
         <div class="panel-header">
           <div class="panel-title-group">
-            <span class="panel-code">02 //</span>
+            <span class="panel-code">01 //</span>
             <h2 id="detail-heading" class="panel-title">SECTOR DOSSIER</h2>
           </div>
           <div class="detail-header-meta">
@@ -199,8 +376,8 @@
         </div>
 
         <div class="detail-hero">
-          <h3 id="detail-name" class="detail-name">Select a sector</h3>
-          <p id="detail-role" class="detail-role">Tap any sector on the map to inspect its status and latest event.</p>
+          <h3 id="detail-name" class="detail-name">Select a building</h3>
+          <p id="detail-role" class="detail-role">Tap any building or character in the district to inspect its status and latest event.</p>
         </div>
 
         <dl class="dossier-list">
@@ -227,7 +404,7 @@
       <section id="mission-panel" class="cyber-panel panel-mission" aria-labelledby="mission-heading">
         <div class="panel-header">
           <div class="panel-title-group">
-            <span class="panel-code">03 //</span>
+            <span class="panel-code">02 //</span>
             <h2 id="mission-heading" class="panel-title">LATEST MISSION</h2>
           </div>
         </div>
@@ -241,12 +418,12 @@
       <section id="feed-panel" class="cyber-panel panel-feed" aria-labelledby="feed-heading">
         <div class="panel-header panel-header--feed">
           <div class="panel-title-group">
-            <span class="panel-code">04 //</span>
+            <span class="panel-code">03 //</span>
             <h2 id="feed-heading" class="panel-title">THE GRID FEED</h2>
             <span id="feed-count" class="mono-meta"></span>
           </div>
           <div class="feed-actions">
-            <button id="view-map-btn" type="button" class="cyber-btn cyber-btn--sm view-map-btn" hidden>↑ VIEW ON MAP</button>
+            <button id="view-map-btn" type="button" class="cyber-btn cyber-btn--sm view-map-btn" hidden>↑ VIEW SCENE</button>
             <button id="clear-highlight-btn" type="button" class="cyber-btn cyber-btn--sm" hidden>CLEAR LINK</button>
           </div>
         </div>
