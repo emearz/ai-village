@@ -1,4 +1,5 @@
 import { route } from './navigation.mjs';
+import { createPixelWorld } from './renderer.mjs';
 import {
   names,
   active,
@@ -594,387 +595,36 @@ window.addEventListener('storage', e => {
 });
 
 // ============================================================================
-// CYBERPUNK NIGHT DISTRICT RENDERER (V0.4 Visual Overhaul)
+// WORLD V0.5 PIXEL-ART RENDERER GLUE (offscreen pre-rendered tiles & sprites)
 // Illustrative geography; agent states and links remain strictly gateway-driven.
 // ============================================================================
 const canvas = $('scene');
 const ctx = canvas.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const pixelWorld = createPixelWorld();
+
 let W = 1, H = 1, scale = 1, ox = 0, oy = 0, zoom = 1;
 let player = [180, 410], destination = player.slice(), arrival = null, agents = {}, last = 0, frame = 0;
-let playerFacing = 1;
-for (const id of ids.slice(1)) agents[id] = { pos: homes[id].slice(), want: homes[id].slice(), facing: 1 };
+let playerDir = 'down';
+let playerPath = [], playerWalking = false;
 
-// Deterministic rain particles for cyberpunk atmosphere
-const rain = Array.from({ length: 42 }, (_, i) => ({
-  x: (i * 97) % 760,
-  y: (i * 53) % 560,
-  len: 10 + (i % 4) * 4,
-  spd: 220 + (i % 5) * 45,
-}));
+for (const id of ids.slice(1)) {
+  agents[id] = { pos: homes[id].slice(), want: homes[id].slice(), dir: 'down', path: [], walking: false };
+}
 
 function resize() {
   const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
   W = r.width; H = r.height;
   canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
   ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.imageSmoothingEnabled = false;
 }
 new ResizeObserver(resize).observe(canvas);
 resize();
 
-function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
-function line(x, y, X, Y, c, w = 1) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X, Y); ctx.stroke(); }
-function label(s, x, y, c = '#dceaff', size = 14, weight = 700) {
-  ctx.fillStyle = c;
-  ctx.font = `${weight} ${size}px system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText(s, x, y);
-}
-function glowCircle(x, y, r, color, alpha = 0.25) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, color);
-  g.addColorStop(1, 'transparent');
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
-function roundRect(x, y, w, h, r, fill, stroke = '') {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
-}
-
-function streets(now) {
-  const pulse = reduced.matches ? 0.5 : (Math.sin(now / 1200) + 1) / 2;
-
-  // Deep midnight gradient ground
-  const bg = ctx.createLinearGradient(0, 0, 0, 560);
-  bg.addColorStop(0, '#050914');
-  bg.addColorStop(0.5, '#091120');
-  bg.addColorStop(1, '#060c18');
-  rect(0, 0, 760, 560, bg);
-
-  // Subtle paved plaza tiles with wet specular sheen
-  for (let x = 0; x < 760; x += 24) {
-    for (let y = 0; y < 560; y += 24) {
-      const checker = (x + y) % 48 === 0;
-      rect(x, y, 23, 23, checker ? '#0d1726' : '#101d2e');
-      if ((x * 3 + y * 7) % 11 === 0) rect(x + 2, y + 2, 19, 1, '#1b3149');
-    }
-  }
-
-  // Main cyberpunk boulevard (horizontal + vertical crossroads)
-  rect(0, 212, 760, 66, '#050a12');
-  rect(328, 0, 104, 560, '#050a12');
-
-  // Wet asphalt neon puddle reflections along intersection
-  glowCircle(180, 235, 90, '#64f6ef', 0.12);
-  glowCircle(580, 235, 90, '#76aaff', 0.12);
-  glowCircle(180, 265, 80, '#ffd166', 0.08);
-  glowCircle(580, 265, 80, '#ff66bc', 0.1);
-  glowCircle(380, 480, 70, '#9af5b6', 0.08);
-
-  // Sidewalk beveled curbs with glowing neon trim
-  rect(0, 210, 760, 4, '#234254');
-  rect(0, 276, 760, 4, '#234254');
-  rect(326, 0, 4, 560, '#234254');
-  rect(430, 0, 4, 560, '#234254');
-  line(0, 214, 760, 214, '#4fd8e066', 1.5);
-  line(0, 276, 760, 276, '#4fd8e066', 1.5);
-  line(330, 0, 330, 560, '#4fd8e066', 1.5);
-  line(430, 0, 430, 560, '#4fd8e066', 1.5);
-
-  // Amber dashed centerlines
-  for (let x = 10; x < 760; x += 42) {
-    if (x > 315 && x < 435) continue;
-    rect(x, 243, 22, 3, '#c89b3c');
-  }
-  for (let y = 10; y < 560; y += 42) {
-    if (y > 200 && y < 285) continue;
-    rect(378, y, 3, 20, '#c89b3c');
-  }
-
-  // Neon-accented zebra crosswalks at all 4 sides of the central intersection
-  for (let i = 0; i < 6; i++) {
-    rect(300, 220 + i * 9, 22, 4, '#7d98ab');
-    rect(438, 220 + i * 9, 22, 4, '#7d98ab');
-    rect(338 + i * 15, 184, 8, 20, '#7d98ab');
-    rect(338 + i * 15, 286, 8, 20, '#7d98ab');
-  }
-
-  // Central holographic plaza emblem in the intersection
-  ctx.save();
-  ctx.strokeStyle = '#64f6ef30';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(380, 245, 24, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(380, 245, 14, 0, Math.PI * 2); ctx.stroke();
-  label('GRID', 380, 248, '#64f6ef55', 8, 800);
-  ctx.restore();
-
-  // Holographic vending kiosks & street terminals
-  const kiosks = [
-    [34, 322, '#64f6ef', '#ff66bc'],
-    [704, 88, '#76aaff', '#64f6ef'],
-    [296, 76, '#ffd166', '#64f6ef'],
-    [454, 358, '#ff66bc', '#76aaff'],
-  ];
-  for (const [x, y, c1, c2] of kiosks) {
-    rect(x - 2, y + 26, 26, 6, '#030710aa');
-    rect(x, y, 22, 28, '#172738');
-    rect(x + 2, y + 2, 18, 2, c1);
-    rect(x + 3, y + 6, 16, 12, '#091826');
-    rect(x + 5, y + 8, 12, 3, c1);
-    rect(x + 5, y + 13, 8, 2, c2);
-    rect(x + 5, y + 21, 12, 4, '#0c1522');
-    glowCircle(x + 11, y + 14, 24, c1, 0.14);
-  }
-
-  // Cyber-planters & benches
-  for (const [x, y] of [[68, 466], [646, 466], [42, 86]]) {
-    rect(x, y + 10, 48, 5, '#030710aa');
-    rect(x, y, 46, 12, '#1c3040');
-    rect(x + 2, y + 1, 42, 2, '#64f6ef55');
-    rect(x + 4, y - 5, 38, 7, '#1b473d');
-    rect(x + 8, y - 8, 10, 5, '#2b6e5b');
-    rect(x + 24, y - 9, 12, 6, '#235e4f');
-  }
-
-  // Atmospheric streetlamps with volumetric glow pools
-  for (const x of [42, 310, 450, 720]) {
-    for (const y of [196, 464]) {
-      rect(x - 2, y - 30, 4, 30, '#3a5366');
-      rect(x - 10, y - 32, 20, 4, '#243a4a');
-      rect(x - 8, y - 29, 16, 2, '#9bfcf5');
-      glowCircle(x, y - 28, 18, '#64f6ef', 0.25 + pulse * 0.1);
-      glowCircle(x, y + 4, 34, '#64f6ef', 0.1);
-    }
-  }
-
-  // District road stencils
-  label('NIGHT MARKET  //  DISTRICT 01', 180, 534, '#56788e', 10, 700);
-  label('SIGNAL WALK  //  EAST', 580, 534, '#56788e', 10, 700);
-  label('01', 380, 126, '#1a3245', 34, 800);
-  label('02', 380, 392, '#1a3245', 34, 800);
-}
-
-function building(id, now) {
-  const [x, y] = homes[id];
-  const c = colors[id];
-  const pulse = reduced.matches ? 0.6 : (Math.sin(now / 900 + x) + 1) / 2;
-
-  if (id === 'chatgpt') {
-    // Code Studio — sleek boutique neon storefront (compact footprint matching navigation.mjs)
-    rect(x - 44, y - 22, 88, 10, '#02060ecc');
-    glowCircle(x, y - 42, 52, c, 0.14);
-    rect(x - 40, y - 72, 80, 50, '#102124');
-    // 2.5D roof ledge
-    rect(x - 42, y - 75, 84, 5, '#1d3a3c');
-    rect(x - 40, y - 72, 80, 2, c);
-    // Shuttered storefront screen
-    rect(x - 32, y - 58, 64, 28, '#061215');
-    line(x - 32, y - 58, x + 32, y - 58, c + '88', 1);
-    line(x - 32, y - 30, x + 32, y - 30, c + '88', 1);
-    for (let sy = y - 54; sy < y - 32; sy += 4) line(x - 30, sy, x + 30, sy, '#9af5b612', 1);
-    label('CODE STUDIO', x, y - 61, c, 8, 800);
-    label('</>', x, y - 40, c + 'cc', 13, 800);
-    // Subtle entry mat
-    rect(x - 14, y - 22, 28, 3, c + '55');
-    return;
-  }
-
-  const h = id === 'glitch' ? 114 : id === 'nova' ? 104 : 84;
-  // Ground shadow & neon puddle under facade
-  rect(x - 102, y - 22, 212, 18, '#02060edd');
-  glowCircle(x, y - 14, 95, c, id === 'nova' ? 0.08 : 0.16);
-
-  // Main tower body + 2.5D right bevel face
-  const bodyGrad = ctx.createLinearGradient(x - 90, y - h - 30, x + 90, y - 14);
-  bodyGrad.addColorStop(0, '#0f1c2e');
-  bodyGrad.addColorStop(1, '#09121f');
-  rect(x - 90, y - h - 28, 180, h + 14, bodyGrad);
-
-  // Right depth face
-  ctx.fillStyle = '#182b3f';
-  ctx.beginPath();
-  ctx.moveTo(x + 90, y - h - 28);
-  ctx.lineTo(x + 102, y - h - 38);
-  ctx.lineTo(x + 102, y - 24);
-  ctx.lineTo(x + 90, y - 14);
-  ctx.closePath();
-  ctx.fill();
-
-  // Top roof deck
-  ctx.fillStyle = '#20384e';
-  ctx.beginPath();
-  ctx.moveTo(x - 90, y - h - 28);
-  ctx.lineTo(x - 78, y - h - 38);
-  ctx.lineTo(x + 102, y - h - 38);
-  ctx.lineTo(x + 90, y - h - 28);
-  ctx.closePath();
-  ctx.fill();
-
-  // Neon vertical accent rails
-  rect(x - 90, y - h - 28, 3, h + 14, c);
-  rect(x + 87, y - h - 28, 2, h + 14, c + '88');
-  line(x - 90, y - h - 28, x + 90, y - h - 28, c, 2);
-
-  // Illuminated window matrix with depth
-  const rows = Math.floor((h - 46) / 14);
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < 8; i++) {
-      const wx = x - 76 + i * 20;
-      const wy = y - h - 18 + j * 14;
-      const lit = (i * 5 + j * 3 + x) % 5 < 2;
-      const accent = (i + j) % 7 === 0;
-      rect(wx, wy, 12, 6, lit ? (accent ? '#ffffffcc' : c + 'bb') : '#16273b');
-      if (lit) rect(wx, wy + 5, 12, 1, c);
-    }
-  }
-
-  // Architectural rooftop features unique to each tower
-  if (id === 'glitch') {
-    // Command Spire: penthouse deck + telemetry mast + blinking beacon
-    rect(x - 36, y - h - 54, 72, 18, '#142a3d');
-    rect(x - 32, y - h - 50, 64, 5, '#64f6ef55');
-    line(x, y - h - 54, x, y - h - 74, '#95b9cc', 2);
-    line(x - 16, y - h - 54, x - 16, y - h - 66, '#64f6ef99', 1.5);
-    glowCircle(x, y - h - 75, 12, '#64f6ef', 0.35 + pulse * 0.45);
-    rect(x - 2, y - h - 77, 4, 4, '#ffffff');
-  } else if (id === 'gemini') {
-    // Data Forge: twin compute cores + glowing conduit pipes
-    for (let i = 0; i < 3; i++) {
-      const cx = x - 64 + i * 48;
-      rect(cx, y - h - 52, 32, 16, '#1a2f44');
-      rect(cx + 3, y - h - 49, 26, 3, c);
-      rect(cx + 5, y - h - 43, 22, 4, `rgba(118,170,255,${0.35 + pulse * 0.45})`);
-    }
-  } else if (id === 'nova') {
-    // Signal Tower: broadcast mast + dish + subtle dormant arcs
-    line(x, y - h - 38, x, y - h - 70, c, 2.5);
-    ctx.strokeStyle = c + '77';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.arc(x, y - h - 58, 14, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x, y - h - 64, 22, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
-    rect(x - 2, y - h - 72, 4, 4, c);
-  } else if (id === 'edward') {
-    // The Overlook: golden command terrace + landing pad marker
-    rect(x - 68, y - h - 52, 136, 16, '#1f333a');
-    for (let i = 0; i < 6; i++) rect(x - 58 + i * 21, y - h - 48, 13, 5, '#ffd166aa');
-    rect(x - 68, y - h - 54, 136, 2, c);
-  }
-
-  // Holographic marquee sign with crisp framing
-  roundRect(x - 80, y - 68, 160, 21, 3, '#040a12ee', c + 'bb');
-  label(sectors[id].toUpperCase(), x, y - 54, c, 10, 800);
-
-  // Glowing entry portal
-  rect(x - 40, y - 42, 80, 28, '#050d17');
-  rect(x - 38, y - 40, 76, 3, c);
-  rect(x - 14, y - 34, 28, 20, '#13283a');
-  rect(x - 11, y - 31, 22, 17, c + '33');
-  line(x - 90, y - 14, x + 90, y - 14, c, 2);
-
-  // Illuminated plaza chevron strips in front of entrance
-  for (let i = 0; i < 5; i++) rect(x - 60 + i * 29, y + 8, 18, 2, c + '45');
-}
-
-function figure(p, id, state, chief = false, needsAnswer = false) {
-  const [x, y] = p;
-  const c = colors[id];
-  const a = agents[id];
-  const walking = chief ? playerWalking : a?.walking;
-  const facing = chief ? playerFacing : (a?.facing || 1);
-  const dormant = state === 'dormant' || state === 'not connected';
-  const stride = walking && !reduced.matches ? Math.sin(last / 85) * 5 : 0;
-  const bob = !walking && !dormant && !reduced.matches ? Math.sin(last / 480 + x) * 1.2 : 0;
-
-  ctx.save();
-  ctx.globalAlpha = dormant ? 0.55 : 1;
-
-  // Ground shadow + subtle under-glow ring for active agents
-  if (!dormant) glowCircle(x, y + 2, 18, c, chief ? 0.22 : 0.16);
-  ctx.fillStyle = '#020611cc';
-  ctx.beginPath(); ctx.ellipse(x, y + 3, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-
-  // Legs (cyber boots)
-  rect(x - 6, y - 12 + stride, 5, 13, '#2d4459');
-  rect(x + 1, y - 12 - stride, 5, 13, '#2d4459');
-  rect(x - 6, y - 2 + stride, 5, 3, c + '99');
-  rect(x + 1, y - 2 - stride, 5, 3, c + '99');
-
-  // Torso / cyberpunk jacket
-  const ty = y - 28 + bob;
-  rect(x - 10, ty, 20, 17, id === 'edward' ? '#2c2718' : id === 'nova' ? '#331c2e' : '#1b2f45');
-  // Jacket lapels & neon shoulder trim
-  rect(x - 10, ty, 3, 15, c);
-  rect(x + 7, ty, 3, 15, c);
-  rect(x - 5, ty + 3, 10, 11, '#0e1b2a');
-  rect(x - 2, ty + 6, 4, 4, c); // chest core badge
-
-  // Head + visor / hood
-  const hy = y - 42 + bob;
-  rect(x - 7, hy, 14, 13, id === 'nova' ? '#c87b68' : '#c6d4dc');
-  // Hair / hood top
-  rect(x - 8, hy - 3, 16, 6, id === 'edward' ? '#2c2419' : '#111b2a');
-  // Glowing directional cyber-visor
-  const vx = facing >= 0 ? x - 3 : x - 7;
-  rect(vx, hy + 4, 10, 4, c);
-  rect(vx + 2, hy + 5, 6, 1.5, '#ffffffcc');
-
-  // Holographic datapad when actively working or delegating
-  if ((state === 'running' || state === 'delegating') && !walking) {
-    const px = facing >= 0 ? x + 13 : x - 29;
-    roundRect(px, ty + 1, 16, 12, 2, '#0c2938ee', c);
-    rect(px + 3, ty + 4, 10, 2, c);
-    rect(px + 3, ty + 8, 7, 1.5, '#ffffffaa');
-    glowCircle(px + 8, ty + 7, 16, c, 0.22);
-  }
-
-  // Floating gold '?' beacon when an agent needs The Chief's answer
-  if (needsAnswer) {
-    const qBob = reduced.matches ? 0 : Math.sin(last / 210) * 3.5;
-    glowCircle(x, hy - 14 + qBob, 18, '#ffd166', 0.35);
-    roundRect(x - 11, hy - 24 + qBob, 22, 18, 5, '#ffd166', '#fff5cc');
-    label('?', x, hy - 11 + qBob, '#080d1b', 13, 800);
-  }
-
-  // Crisp pill nameplate with status indicator dot
-  roundRect(x - 54, y + 9, 108, 28, 6, '#060e1be8', needsAnswer ? '#ffd166' : c + '55');
-  const dotColor = needsAnswer ? '#ffd166' : state === 'delegating' ? '#76aaff' : dormant ? '#64788a' : c;
-  ctx.fillStyle = dotColor;
-  ctx.beginPath(); ctx.arc(x - 44, y + 20, 3, 0, Math.PI * 2); ctx.fill();
-  label(names[id], x + 3, y + 22, c, 10, 700);
-  label(chief ? 'YOU' : state, x + 3, y + 33, needsAnswer ? '#ffd166' : '#9fb4cb', 9, 600);
-  ctx.restore();
-}
-
-function drawRain(dt) {
-  if (reduced.matches) return;
-  ctx.save();
-  ctx.strokeStyle = '#79d8f522';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (const drop of rain) {
-    drop.y += drop.spd * dt;
-    drop.x -= drop.spd * dt * 0.18;
-    if (drop.y > 560) { drop.y = -drop.len; drop.x = (drop.x + 760) % 760; }
-    if (drop.x < 0) drop.x += 760;
-    ctx.moveTo(drop.x, drop.y);
-    ctx.lineTo(drop.x - 2, drop.y + drop.len);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
-let playerPath = [], playerWalking = false;
-function follow(p, path, dt, onFace) {
-  if (!path.length) return false;
-  if (onFace && Math.abs(path[0][0] - p[0]) > 1) onFace(path[0][0] >= p[0] ? 1 : -1);
-  if (move(p, path[0], dt)) path.shift();
-  return path.length > 0;
+function dirFromDelta(dx, dy, fallback) {
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return fallback;
+  return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
 }
 
 function move(p, t, dt) {
@@ -984,73 +634,93 @@ function move(p, t, dt) {
   return false;
 }
 
+function follow(p, path, dt, onDir) {
+  if (!path.length) return false;
+  if (onDir) onDir(dirFromDelta(path[0][0] - p[0], path[0][1] - p[1], 'down'));
+  if (move(p, path[0], dt)) path.shift();
+  return path.length > 0;
+}
+
 function draw(now) {
   const dt = Math.min((now - last) / 1000 || 0, 0.05);
   last = now;
   if (!document.hidden) {
-    playerWalking = follow(player, playerPath, dt, f => (playerFacing = f));
+    playerWalking = follow(player, playerPath, dt, d => (playerDir = d));
     if (!playerPath.length && arrival) {
       const id = arrival; arrival = null;
       $('location').textContent = 'The Chief · visiting ' + names[id];
       open(id);
     }
-    scale = Math.min(W / 800, H / 600) * zoom;
+    scale = Math.min(W / 760, H / 560) * zoom;
     ox = (W - 760 * scale) / 2;
     oy = (H - 560 * scale) / 2;
     if (zoom > 1) {
       ox = Math.min(0, Math.max(W - 760 * scale, W / 2 - player[0] * scale));
       oy = Math.min(0, Math.max(H - 560 * scale, H / 2 - player[1] * scale));
     }
+
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     ctx.translate(ox, oy);
     ctx.scale(scale, scale);
+    ctx.imageSmoothingEnabled = false;
 
-    streets(now);
+    // 1. Single-blit pre-rendered offscreen pixel-art district (ground + buildings + props)
+    pixelWorld.drawStatic(ctx);
 
+    // 2. Player walk path preview (crisp pixel dashes)
     if (playerPath.length) {
-      ctx.strokeStyle = '#ffd16688'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
-      ctx.beginPath(); ctx.moveTo(...player); for (const p of playerPath) ctx.lineTo(...p); ctx.stroke();
+      ctx.strokeStyle = '#ffd166aa';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(...player);
+      for (const p of playerPath) ctx.lineTo(...p);
+      ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    for (const id of ids) building(id, now);
-
+    // 3. Resolve gateway-driven states for all agents
     const states = {};
     for (const id of ids.slice(1)) {
       states[id] = resolve(id, village, stale ? [] : missions, stale ? null : eventsByMission);
     }
 
-    // Draw live delegation beams between agents (strictly from real delegation notes)
+    // 4. Live delegation beam strictly from real mission_note delegation events
     for (const id of ids.slice(1)) {
       const s = states[id];
       if (!stale && s.delegationTo && agents[s.delegationTo]) {
         const from = agents[id].pos, to = agents[s.delegationTo].pos;
         ctx.save();
-        ctx.strokeStyle = '#76aaffcc';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#7fb2ffcc';
+        ctx.lineWidth = 2;
         ctx.setLineDash([6, 6]);
         ctx.lineDashOffset = reduced.matches ? 0 : -(now / 40);
-        ctx.beginPath(); ctx.moveTo(from[0], from[1] - 20); ctx.lineTo(to[0], to[1] - 20); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(from[0], from[1] - 20);
+        ctx.lineTo(to[0], to[1] - 20);
+        ctx.stroke();
         ctx.restore();
       }
     }
 
-    // Depth-sort characters by Y so foreground sprites overlap cleanly
-    const drawList = [{ id: 'edward', pos: player, chief: true, state: '', needsAnswer: false }];
+    // 5. Update agent positions & Y-sort all 5 villagers
+    const drawList = [{ id: 'edward', pos: player, dir: playerDir, walking: playerWalking, chief: true, state: '', needsAnswer: false }];
     for (const id of ids.slice(1)) {
       const a = agents[id], s = states[id], h = homes[s.slot];
       const offset = s.slot === 'edward' ? (id === 'glitch' ? 75 : 125) : s.slot !== id ? -45 : 0;
       const want = [h[0] + offset, h[1]];
       if (a.want.join() !== want.join()) { a.want = want; a.path = route(a.pos, want); }
       if (stale || !village || (!token && missions === null) || s.status === 'dormant' || s.status === 'not connected' || s.status === 'unknown') {
-        a.pos = want.slice(); a.path = []; a.walking = false;
+        a.pos = want.slice(); a.path = []; a.walking = false; a.dir = 'down';
       } else {
-        a.walking = follow(a.pos, a.path || [], dt, f => (a.facing = f));
+        a.walking = follow(a.pos, a.path || [], dt, d => (a.dir = d));
       }
       drawList.push({
         id,
         pos: a.pos,
+        dir: a.dir,
+        walking: a.walking,
         chief: false,
         state: id === 'chatgpt' ? s.status : stale ? 'unverified' : s.status,
         needsAnswer: !stale && s.needsAnswer,
@@ -1058,15 +728,19 @@ function draw(now) {
     }
 
     drawList.sort((a, b) => a.pos[1] - b.pos[1]);
-    for (const item of drawList) figure(item.pos, item.id, item.state, item.chief, item.needsAnswer);
-
-    if (playerPath.length) {
-      glowCircle(destination[0], destination[1], 16, '#ffd166', 0.25);
-      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(...destination, 9, 0, Math.PI * 2); ctx.stroke();
+    for (const item of drawList) {
+      pixelWorld.drawVillager(ctx, { ...item, names, colors, now, reducedMotion: reduced.matches });
     }
 
-    drawRain(dt);
+    if (playerPath.length) {
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(Math.round(destination[0] - 6), Math.round(destination[1] - 6), 12, 12);
+    }
+
+    // 6. Lightweight pixel ambient layer (chimney smoke, steam vents, furnace flicker, pixel rain)
+    pixelWorld.drawAmbient(ctx, now, dt, reduced.matches);
+
     ctx.restore();
   }
   frame = requestAnimationFrame(draw);
