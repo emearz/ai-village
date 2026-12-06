@@ -1,0 +1,42 @@
+{
+ "frameWidth": 139,
+ "frameHeight": 218,
+ "anchor": "bottom-center",
+ "rows": [
+  "down",
+  "left",
+  "right"
+ ],
+ "characters": {
+  "director": {
+   "file": "sprites-director.png",
+   "rows": 3,
+   "cols": 4,
+   "dudCells": []
+  },
+  "chief": {
+   "file": "sprites-chief.png",
+   "rows": 3,
+   "cols": 4,
+   "dudCells": []
+  },
+  "gemini": {
+   "file": "sprites-gemini.png",
+   "rows": 3,
+   "cols": 4,
+   "dudCells": []
+  },
+  "nova": {
+   "file": "sprites-nova.png",
+   "rows": 3,
+   "cols": 4,
+   "dudCells": []
+  },
+  "chatgpt": {
+   "file": "sprites-chatgpt.png",
+   "rows": 3,
+   "cols": 4,
+   "dudCells": []
+  }
+ }
+}
