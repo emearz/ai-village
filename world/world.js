@@ -754,7 +754,7 @@ function travel(p) {
 }
 function go(id) {
   const p = (id === 'edward' ? homes.edward : agents[id].pos).slice();
-  p[0] += id === 'edward' ? 0 : 40;
+  p[0] += id === 'edward' ? 0 : 20;
   travel(p);
   arrival = id;
   $('location').textContent = 'Approaching ' + names[id];
@@ -775,8 +775,16 @@ canvas.addEventListener('pointerup', e => {
     const p = agents[id].pos;
     if (Math.hypot(x - p[0], y - (p[1] - 54)) < 58) { go(id); return; }
   }
-  for (const [id, [l, t, ri, b]] of buildingHitboxes) {
-    if (x >= l && x <= ri && y >= t && y <= b) { go(id); return; }
+  const inPoly = (px, py, poly) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  for (const [id, poly] of buildingHitboxes) {
+    if (inPoly(x, y, poly)) { go(id); return; }
   }
   arrival = null;
   travel([Math.max(20, Math.min(WORLD_W - 20, x)), Math.max(20, Math.min(WORLD_H - 10, y))]);
