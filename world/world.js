@@ -1,5 +1,5 @@
-import { route } from './navigation.mjs';
-import { createPixelWorld } from './renderer.mjs';
+import { route, homes, blocks, WORLD_W, WORLD_H } from './navigation.mjs';
+import { createPaintedWorld } from './renderer.mjs';
 import {
   names,
   active,
@@ -34,13 +34,7 @@ const colors = {
   nova: '#ff66bc',
   chatgpt: '#9af5b6',
 };
-const homes = {
-  edward: [180, 410],
-  glitch: [180, 170],
-  gemini: [580, 170],
-  nova: [580, 410],
-  chatgpt: [380, 510],
-};
+// Home ground points imported from navigation.mjs (16:9 painted world)
 
 const storage = {
   get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
@@ -595,16 +589,24 @@ window.addEventListener('storage', e => {
 });
 
 // ============================================================================
-// WORLD V0.5 PIXEL-ART RENDERER GLUE (offscreen pre-rendered tiles & sprites)
+// WORLD V0.6 PAINTED WORLD RENDERER GLUE (16:9 backdrop + prepped sprite sheets)
 // Illustrative geography; agent states and links remain strictly gateway-driven.
 // ============================================================================
 const canvas = $('scene');
 const ctx = canvas.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const pixelWorld = createPixelWorld();
+const paintedWorld = createPaintedWorld('./assets');
+
+const buildingHitboxes = [
+  ['glitch', blocks[0]],
+  ['gemini', blocks[1]],
+  ['edward', blocks[2]],
+  ['chatgpt', blocks[3]],
+  ['nova', blocks[4]],
+];
 
 let W = 1, H = 1, scale = 1, ox = 0, oy = 0, zoom = 1;
-let player = [180, 410], destination = player.slice(), arrival = null, agents = {}, last = 0, frame = 0;
+let player = homes.edward.slice(), destination = player.slice(), arrival = null, agents = {}, last = 0, frame = 0;
 let playerDir = 'down';
 let playerPath = [], playerWalking = false;
 
@@ -617,7 +619,6 @@ function resize() {
   W = r.width; H = r.height;
   canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
   ctx.setTransform(d, 0, 0, d, 0, 0);
-  ctx.imageSmoothingEnabled = false;
 }
 new ResizeObserver(resize).observe(canvas);
 resize();
@@ -629,8 +630,8 @@ function dirFromDelta(dx, dy, fallback) {
 
 function move(p, t, dt) {
   const dx = t[0] - p[0], dy = t[1] - p[1], d = Math.hypot(dx, dy);
-  if (d < 1 || reduced.matches || d <= dt * 155) { p[0] = t[0]; p[1] = t[1]; return true; }
-  p[0] += dx / d * dt * 155; p[1] += dy / d * dt * 155;
+  if (d < 1 || reduced.matches || d <= dt * 230) { p[0] = t[0]; p[1] = t[1]; return true; }
+  p[0] += dx / d * dt * 230; p[1] += dy / d * dt * 230;
   return false;
 }
 
@@ -651,28 +652,27 @@ function draw(now) {
       $('location').textContent = 'The Chief · visiting ' + names[id];
       open(id);
     }
-    scale = Math.min(W / 760, H / 560) * zoom;
-    ox = (W - 760 * scale) / 2;
-    oy = (H - 560 * scale) / 2;
+    scale = Math.min(W / WORLD_W, H / WORLD_H) * zoom;
+    ox = (W - WORLD_W * scale) / 2;
+    oy = (H - WORLD_H * scale) / 2;
     if (zoom > 1) {
-      ox = Math.min(0, Math.max(W - 760 * scale, W / 2 - player[0] * scale));
-      oy = Math.min(0, Math.max(H - 560 * scale, H / 2 - player[1] * scale));
+      ox = Math.min(0, Math.max(W - WORLD_W * scale, W / 2 - player[0] * scale));
+      oy = Math.min(0, Math.max(H - WORLD_H * scale, H / 2 - player[1] * scale));
     }
 
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     ctx.translate(ox, oy);
     ctx.scale(scale, scale);
-    ctx.imageSmoothingEnabled = false;
 
-    // 1. Single-blit pre-rendered offscreen pixel-art district (ground + buildings + props)
-    pixelWorld.drawStatic(ctx);
+    // 1. Draw the 2048x1152 painted district backdrop
+    paintedWorld.drawStatic(ctx);
 
-    // 2. Player walk path preview (crisp pixel dashes)
+    // 2. Player walk route preview
     if (playerPath.length) {
-      ctx.strokeStyle = '#ffd166aa';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 6]);
+      ctx.strokeStyle = '#ffd166bb';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 8]);
       ctx.beginPath();
       ctx.moveTo(...player);
       for (const p of playerPath) ctx.lineTo(...p);
@@ -692,13 +692,13 @@ function draw(now) {
       if (!stale && s.delegationTo && agents[s.delegationTo]) {
         const from = agents[id].pos, to = agents[s.delegationTo].pos;
         ctx.save();
-        ctx.strokeStyle = '#7fb2ffcc';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 6]);
-        ctx.lineDashOffset = reduced.matches ? 0 : -(now / 40);
+        ctx.strokeStyle = '#7fb2ffdd';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 8]);
+        ctx.lineDashOffset = reduced.matches ? 0 : -(now / 35);
         ctx.beginPath();
-        ctx.moveTo(from[0], from[1] - 20);
-        ctx.lineTo(to[0], to[1] - 20);
+        ctx.moveTo(from[0], from[1] - 48);
+        ctx.lineTo(to[0], to[1] - 48);
         ctx.stroke();
         ctx.restore();
       }
@@ -708,7 +708,7 @@ function draw(now) {
     const drawList = [{ id: 'edward', pos: player, dir: playerDir, walking: playerWalking, chief: true, state: '', needsAnswer: false }];
     for (const id of ids.slice(1)) {
       const a = agents[id], s = states[id], h = homes[s.slot];
-      const offset = s.slot === 'edward' ? (id === 'glitch' ? 75 : 125) : s.slot !== id ? -45 : 0;
+      const offset = s.slot === 'edward' ? (id === 'glitch' ? 70 : 130) : s.slot !== id ? -60 : 0;
       const want = [h[0] + offset, h[1]];
       if (a.want.join() !== want.join()) { a.want = want; a.path = route(a.pos, want); }
       if (stale || !village || (!token && missions === null) || s.status === 'dormant' || s.status === 'not connected' || s.status === 'unknown') {
@@ -729,17 +729,19 @@ function draw(now) {
 
     drawList.sort((a, b) => a.pos[1] - b.pos[1]);
     for (const item of drawList) {
-      pixelWorld.drawVillager(ctx, { ...item, names, colors, now, reducedMotion: reduced.matches });
+      paintedWorld.drawVillager(ctx, { ...item, names, colors, now, reducedMotion: reduced.matches });
     }
 
     if (playerPath.length) {
       ctx.strokeStyle = '#ffd166';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(Math.round(destination[0] - 6), Math.round(destination[1] - 6), 12, 12);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(destination[0], destination[1], 10, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
-    // 6. Lightweight pixel ambient layer (chimney smoke, steam vents, furnace flicker, pixel rain)
-    pixelWorld.drawAmbient(ctx, now, dt, reduced.matches);
+    // 6. Lightweight rain ambient layer
+    paintedWorld.drawAmbient(ctx, now, dt, reduced.matches);
 
     ctx.restore();
   }
@@ -752,7 +754,7 @@ function travel(p) {
 }
 function go(id) {
   const p = (id === 'edward' ? homes.edward : agents[id].pos).slice();
-  p[0] += id === 'edward' ? 0 : 30;
+  p[0] += id === 'edward' ? 0 : 40;
   travel(p);
   arrival = id;
   $('location').textContent = 'Approaching ' + names[id];
@@ -771,23 +773,22 @@ canvas.addEventListener('pointerup', e => {
   const y = (e.clientY - r.top - oy) / scale;
   for (const id of ids.slice(1)) {
     const p = agents[id].pos;
-    if (Math.hypot(x - p[0], y - p[1] + 18) < 36) { go(id); return; }
+    if (Math.hypot(x - p[0], y - (p[1] - 54)) < 58) { go(id); return; }
   }
-  for (const id of ids) {
-    const p = homes[id];
-    if (Math.abs(x - p[0]) < (id === 'chatgpt' ? 44 : 90) && y < p[1] + 20 && y > p[1] - (id === 'chatgpt' ? 74 : 170)) { go(id); return; }
+  for (const [id, [l, t, ri, b]] of buildingHitboxes) {
+    if (x >= l && x <= ri && y >= t && y <= b) { go(id); return; }
   }
   arrival = null;
-  travel([Math.max(20, Math.min(740, x)), Math.max(20, Math.min(540, y))]);
+  travel([Math.max(20, Math.min(WORLD_W - 20, x)), Math.max(20, Math.min(WORLD_H - 10, y))]);
   $('location').textContent = 'The Chief · exploring';
 });
 
 canvas.addEventListener('keydown', e => {
-  const d = { ArrowUp: [0, -35], ArrowDown: [0, 35], ArrowLeft: [-35, 0], ArrowRight: [35, 0] }[e.key];
+  const d = { ArrowUp: [0, -60], ArrowDown: [0, 60], ArrowLeft: [-60, 0], ArrowRight: [60, 0] }[e.key];
   if (!d) return;
   e.preventDefault();
   arrival = null;
-  travel([Math.max(20, Math.min(740, player[0] + d[0])), Math.max(20, Math.min(540, player[1] + d[1]))]);
+  travel([Math.max(20, Math.min(WORLD_W - 20, player[0] + d[0])), Math.max(20, Math.min(WORLD_H - 10, player[1] + d[1]))]);
 });
 
 $('plus').onclick = () => (zoom = Math.min(2.5, zoom + 0.25));
