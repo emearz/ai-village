@@ -81,4 +81,10 @@ assert.equal(extractDelegations(eventsByMission['m-parent']).length, 1);
 assert.equal(deriveLastSeen('glitch', missions, eventsByMission), '2026-12-05T17:01:00Z');
 assert.equal(deriveLastSeen('gemini', missions, eventsByMission), '2026-12-05T17:02:00Z');
 assert.equal(deriveLastSeen('nova', missions, eventsByMission), null);
+
+// Regression: a gateway-actor bookkeeping note on a queued Nova mailbox
+// mission is not Nova activity — her last-seen stays null.
+const novaMissions = [{ id: 'm-nova', target: 'nova', status: 'queued', updated_at: '2026-12-05T17:11:00Z' }];
+const novaEvents = { 'm-nova': [{ seq: 1, type: 'mission_note', actor: 'gateway', created_at: '2026-12-05T17:11:00Z', text: 'Queued for Nova.' }] };
+assert.equal(deriveLastSeen('nova', novaMissions, novaEvents), null);
 console.log('Functional-village event-driven assertions passed');

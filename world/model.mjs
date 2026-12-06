@@ -77,15 +77,6 @@ export function linkMissions(missions, eventsByMission = {}) {
 
 export function deriveLastSeen(id, missions, eventsByMission = {}) {
   if (id === 'chatgpt' || !Array.isArray(missions)) return null;
-  const agentEventTypes = new Set([
-    'mission_started',
-    'mission_progress',
-    'mission_note',
-    'mission_question',
-    'mission_result',
-    'mission_completed',
-    'mission_failed',
-  ]);
   let bestTs = 0;
   let bestIso = null;
   const consider = iso => {
@@ -100,7 +91,7 @@ export function deriveLastSeen(id, missions, eventsByMission = {}) {
     const evts = eventsByMission?.[m.id] || [];
     for (const e of evts) {
       const targetMatch = e?.target === id || (!e?.target && m.target === id);
-      if (targetMatch && (e?.actor === 'agent' || agentEventTypes.has(e?.type))) {
+      if (targetMatch && e?.actor === 'agent') {
         consider(e.created_at);
       }
     }
